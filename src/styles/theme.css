@@ -7,28 +7,53 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-app: var(--font-google-sans-code);
+  --color-surface-container: var(--surface-container);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-outline-variant: var(--outline-variant);
+  --font-app: var(--font-app-stack);
 }
 
-/* Light theme values */
+/*
+  Material 3 (Material You) "azure" palette, mirroring cubk.cn.
+  Light: background #faf9fd / primary #005cbb
+  Dark:  background #121316 / primary #abc7ff
+*/
 :root,
 [data-theme="light"] {
-  --background: #fdfdfd;
-  --foreground: #282728;
-  --accent: #006cac;
+  --background: #faf9fd;
+  --foreground: #1a1b1f;
+  --accent: #005cbb;
   --accent-foreground: #ffffff;
-  --muted: #e6e6e6;
-  --muted-foreground: #6b7280;
-  --border: #ece9e9;
+  --muted: #efedf0;
+  --muted-foreground: #44474e;
+  --border: #c4c6d0;
+  --surface-container: #efedf0;
+  --secondary-container: #dae2f9;
+  --on-secondary-container: #3e4759;
+  --outline-variant: #c4c6d0;
 }
 
-/* Dark theme values */
 [data-theme="dark"] {
-  --background: #212737;
-  --foreground: #eaedf3;
-  --accent: #ff6b01;
-  --accent-foreground: #ffffff;
-  --muted: #343f60;
-  --muted-foreground: #afb9ca;
-  --border: #ab4b08;
+  --background: #121316;
+  --foreground: #e3e2e6;
+  --accent: #abc7ff;
+  --accent-foreground: #002f65;
+  --muted: #1f2022;
+  --muted-foreground: #c5c7d0;
+  --border: #44474e;
+  --surface-container: #1f2022;
+  --secondary-container: #3e4759;
+  --on-secondary-container: #dae2f9;
+  --outline-variant: #44474e;
+}
+
+:root {
+  --font-app-stack:
+    "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
+    system-ui, sans-serif;
+  --app-header-h: 64px;
+  --app-wide: 1100px;
+  --app-content: 760px;
+  --app-home: 720px;
 }

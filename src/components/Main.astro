@@ -5,10 +5,12 @@ import config from "@/config";
 type Props = {
   pageTitle: string | [string, string];
   pageDesc?: string;
+  /** Optional item count rendered next to the title, e.g. "共 18 篇" */
+  count?: number;
   class?: string;
 };
 
-const { pageTitle, pageDesc, class: className } = Astro.props;
+const { pageTitle, pageDesc, count, class: className } = Astro.props;
 
 const locale = Astro.currentLocale ?? config.site.lang;
 const backUrl = config.features.showBackButton
@@ -19,12 +21,45 @@ const backUrl = config.features.showBackButton
 <main
   data-backUrl={backUrl}
   id="main-content"
-  class:list={["app-layout pb-4", className]}
+  class:list={["app-layout pt-8 pb-12", className]}
 >
-  <h1 class="text-2xl font-semibold sm:text-3xl">{pageTitle}</h1>
-  <p class="mt-2 mb-6 italic">{pageDesc}</p>
+  <h1 class="page-title">
+    {pageTitle}
+    {count !== undefined && <span class="page-count">共 {count} 篇</span>}
+  </h1>
+  {pageDesc && <p class="page-desc">{pageDesc}</p>}
   <slot />
 </main>
+
+<style>
+  .page-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 12px;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .page-count {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+
+  .page-desc {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: var(--muted-foreground);
+  }
+
+  @media (max-width: 760px) {
+    .page-title {
+      font-size: 24px;
+    }
+  }
+</style>
 
 <script>
   document.addEventListener("astro:page-load", () => {

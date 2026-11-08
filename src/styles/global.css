@@ -11,10 +11,18 @@
     scrollbar-width: auto;
     scrollbar-color: var(--color-muted) transparent;
   }
+  html {
+    scroll-padding-top: calc(var(--app-header-h) + 16px);
+  }
+  body {
+    font-size: 15px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
   a,
   button,
   #main-content {
-    @apply outline-accent outline-offset-1 focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-dashed;
+    @apply outline-accent outline-offset-2 focus-visible:no-underline focus-visible:outline-2;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -23,15 +31,31 @@
 }
 
 @utility max-w-app {
-  @apply max-w-3xl;
+  max-width: var(--app-content);
 }
 
 @utility app-layout {
-  @apply max-w-app mx-auto w-full px-4;
+  @apply mx-auto w-full px-4 sm:px-6;
+  max-width: var(--app-content);
 }
 
-@utility active-nav {
-  @apply underline decoration-wavy decoration-2 underline-offset-8;
+@utility app-wide {
+  @apply mx-auto w-full px-4 sm:px-6;
+  max-width: var(--app-wide);
+}
+
+/* Material 3 style circular icon button used in the top bar */
+@utility icon-button {
+  @apply text-muted-foreground inline-grid size-10 place-items-center rounded-full;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+@utility icon-button-hover {
+  &:hover {
+    @apply text-foreground;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
 }
 
 :target {

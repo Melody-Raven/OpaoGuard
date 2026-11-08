@@ -118,12 +118,12 @@ const ogImage = ogImageUrl
   >
     <h1
       style={{ viewTransitionName: toTransitionName(post.id) }}
-      class="text-accent inline-block text-2xl font-bold sm:text-3xl"
+      class="text-foreground inline-block text-2xl leading-tight font-semibold sm:text-3xl"
     >
       {title}
     </h1>
 
-    <div class="my-2 flex items-center gap-2">
+    <div class="text-muted-foreground my-3 flex items-center gap-2 text-sm">
       <Datetime {pubDatetime} {modDatetime} {timezone} size="lg" />
       <span
         aria-hidden="true"
@@ -151,7 +151,7 @@ const ogImage = ogImageUrl
       </article>
     </div>
 
-    <hr class="my-8 border-dashed" />
+    <hr class="my-8 border-solid" />
 
     <BackToTopButton headings={tocHeadings} />
 
@@ -170,7 +170,7 @@ const ogImage = ogImageUrl
       <ShareLinks />
     </div>
 
-    <hr class="my-8 border-dashed" />
+    <hr class="my-8 border-solid" />
 
     <AdjacentPostNav {prevPost} {nextPost} />
   </main>
