@@ -182,37 +182,102 @@ const ogImage = ogImageUrl
 
 <script is:inline data-astro-rerun>
   function createProgressBar() {
+    if (document.getElementById("reading-progress")) return;
+
     const progressContainer = document.createElement("div");
-    progressContainer.className =
-      "progress-container fixed top-0 z-10 h-1 w-full bg-background";
+    progressContainer.className = "reading-progress";
+    progressContainer.id = "reading-progress";
 
     const progressBar = document.createElement("div");
-    progressBar.className = "progress-bar h-1 w-0 bg-accent";
+    progressBar.className = "reading-progress__bar";
     progressBar.id = "myBar";
 
     progressContainer.appendChild(progressBar);
     document.body.appendChild(progressContainer);
   }
-  createProgressBar();
 
   function updateScrollProgress() {
-    document.addEventListener("scroll", () => {
-      const winScroll =
-        document.body.scrollTop || document.documentElement.scrollTop;
-      const height =
-        document.documentElement.scrollHeight -
-        document.documentElement.clientHeight;
-      const scrolled = (winScroll / height) * 100;
-      if (document) {
-        const myBar = document.getElementById("myBar");
-        if (myBar) {
-          myBar.style.width = scrolled + "%";
-        }
-      }
+    const root = document.documentElement;
+    const winScroll = root.scrollTop || document.body.scrollTop;
+    const height = root.scrollHeight - root.clientHeight;
+    const ratio = height > 0 ? Math.min(winScroll / height, 1) : 0;
+
+    const myBar = document.getElementById("myBar");
+    if (myBar) {
+      myBar.style.transform = `scaleX(${ratio})`;
+    }
+  }
+
+  let progressFrame = 0;
+  function scheduleProgress() {
+    if (progressFrame) return;
+    progressFrame = requestAnimationFrame(() => {
+      progressFrame = 0;
+      updateScrollProgress();
     });
   }
-  updateScrollProgress();
 
+  function initScrollProgress() {
+    createProgressBar();
+    updateScrollProgress();
+    document.addEventListener("scroll", scheduleProgress, { passive: true });
+    window.addEventListener("resize", scheduleProgress);
+  }
+
+  document.addEventListener("astro:page-load", initScrollProgress);
+</script>
+
+<style is:global>
+  .reading-progress {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 60;
+    height: 3px;
+    pointer-events: none;
+    background: transparent;
+  }
+
+  .reading-progress__bar {
+    height: 100%;
+    width: 100%;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    border-start-end-radius: 999px;
+    border-end-end-radius: 999px;
+    background-image: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--color-accent) 45%, #6ee7ff),
+      var(--color-accent) 55%,
+      color-mix(in oklab, var(--color-accent) 55%, #a78bfa)
+    );
+    background-size: 200% 100%;
+    box-shadow:
+      0 0 10px color-mix(in oklab, var(--color-accent) 55%, transparent),
+      0 0 2px color-mix(in oklab, var(--color-accent) 80%, transparent);
+    transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+    animation: reading-progress-flow 6s linear infinite;
+  }
+
+  @keyframes reading-progress-flow {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 200% 50%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reading-progress__bar {
+      transition: none;
+      animation: none;
+    }
+  }
+</style>
+
+<script is:inline data-astro-rerun>
   function addHeadingLinks() {
     const headings = Array.from(
       document.querySelectorAll("#article :is(h2, h3, h4, h5, h6)")
