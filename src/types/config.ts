@@ -66,6 +66,35 @@ interface FeaturesConfig {
    * for one post with `hideToc: true` in its frontmatter.
    */
   toc?: boolean;
+  /**
+   * Comments on post detail pages. Currently supports giscus (GitHub Discussions).
+   * Defaults to { provider: "none" }.
+   */
+  comments?:
+    | {
+        provider: "giscus";
+        /** GitHub repo in "owner/name" form, e.g. "Melody-Raven/OpaoGuard" */
+        repo: `${string}/${string}`;
+        /** Repository node id, obtained from the giscus.app configuration */
+        repoId: string;
+        /** Discussion category name, e.g. "Announcements" */
+        category: string;
+        /** Discussion category node id */
+        categoryId: string;
+        /** How each page maps to a discussion. Defaults to "pathname". */
+        mapping?:
+          | "pathname"
+          | "url"
+          | "title"
+          | "og:title"
+          | "specific"
+          | "number";
+        strict?: boolean;
+        reactionsEnabled?: boolean;
+        inputPosition?: "top" | "bottom";
+        lang?: string;
+      }
+    | { provider: "none" };
 }
 
 interface SocialLink {

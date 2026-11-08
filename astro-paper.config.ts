@@ -27,6 +27,18 @@ export default defineAstroPaperConfig({
     },
     search: "pagefind",
     toc: true,
+    comments: {
+      provider: "giscus",
+      repo: "Melody-Raven/OpaoGuard",
+      repoId: "R_kgDOVnVCWg",
+      category: "Announcements",
+      categoryId: "DIC_kwDOVnVCWs4DKrRb",
+      mapping: "pathname",
+      strict: false,
+      reactionsEnabled: true,
+      inputPosition: "top",
+      lang: "zh-CN",
+    },
   },
   socials: [
     { name: "github", url: "https://github.com/Melody-Raven" },

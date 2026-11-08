@@ -1,37 +1,28 @@
 ---
-title: "About"
-description: "A bit about me and this blog."
+title: "关于"
+description: "本站的版权政策、评论政策与内容授权协议。"
 ---
 
-AstroPaper is a minimal, accessible and SEO-friendly blog theme built with [Astro](https://astro.build/) and [Tailwind CSS](https://tailwindcss.com/).
+## 版权政策
 
-![Astro Paper](@/assets/images/astropaper-og.jpg)
+本站的所有文章均为原创，但是如果您认为本站的内容引用的图片、链接、文字侵犯了你的版权，请联系我删除。
 
-AstroPaper provides a solid foundation for blogs, or even portfolios\_ with full markdown support, built-in dark mode, and a clean layout that works out-of-the-box.
+## 评论政策
 
-The blog posts in this theme also serve as guides, docs or example articles\_ making AstroPaper a flexible starting point for your next content-driven site.
+本网站的评论系统为 giscus，所有的评论将会被发布到 GitHub 上，所以你的评论可能会被 GitHub 删除。
 
-## Features
+我不会删除任何负面评论，所以如果你认为我说的不对，可以在评论区和我吵架。
 
-AstroPaper comes with a set of useful features that make content publishing easy and effective:
+## 协议
 
-- SEO-friendly
-- Fast performance
-- Light & dark mode
-- Highly customizable
-- Organizable blog posts
-- Responsive & accessible
-- Static search with [PageFind](https://pagefind.app/)
-- Automatic social image generation
+### 本网站所有文章（Content）
 
-and so much more.
+本站的所有文章皆可随意转发，分享。
 
-## Show your support
+**License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**
 
-If you like [AstroPaper](https://github.com/satnaing/astro-paper), consider giving it a star ⭐️.
+若未特殊标注则以 CC BY 4.0 授权，所以转载需要注明作者。
 
-Found a bug 🐛 or have an improvement ✨ in mind? Feel free to open an [issue](https://github.com/satnaing/astro-paper/issues), submit a [pull request](https://github.com/satnaing/astro-paper/pulls) or start a [discussion](https://github.com/satnaing/astro-paper/discussions).
+**License: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/)**
 
-If you find this theme helpful, you can also [sponsor me on GitHub](https://github.com/sponsors/satnaing) or [buy me a coffee](https://buymeacoffee.com/satnaing) to show your support — every penny counts.
-
-Kyay zuu! 🙏🏼
+部分特殊标注的文章以 CC0 1.0 Universal 授权，这部分文章可以随意使用、转载，无需署名。
