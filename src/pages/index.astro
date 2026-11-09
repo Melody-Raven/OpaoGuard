@@ -1,21 +1,12 @@
 ---
-import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Card from "@/components/Card.astro";
-import { getSortedPosts } from "@/utils/getSortedPosts";
 import config from "@/config";
 import { teamMembers } from "@/data/team";
 
-const { posts: postsConfig } = config;
-
 const locale = Astro.currentLocale ?? config.site.lang;
-
-const posts = await getCollection("posts");
-const sortedPosts = getSortedPosts(posts);
-const recentPosts = sortedPosts.slice(0, Math.max(postsConfig.perIndex, 5));
 const homePath = getRelativeLocaleUrl(locale, "");
 ---
 
@@ -75,15 +66,6 @@ const homePath = getRelativeLocaleUrl(locale, "");
               </li>
             </ul>
           </li>
-        ))
-      }
-    </ul>
-
-    <h2>最近文章</h2>
-    <ul class="post-list">
-      {
-        recentPosts.map(post => (
-          <Card {...post} />
         ))
       }
     </ul>
@@ -230,12 +212,6 @@ const homePath = getRelativeLocaleUrl(locale, "");
   .home a:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
-  }
-
-  .post-list {
-    padding-left: 0 !important;
-    list-style: none;
-    border-top: 1px solid var(--outline-variant);
   }
 
   @media (max-width: 760px) {
