@@ -23,7 +23,6 @@ export default defineAstroPaperConfig({
     showBackButton: true,
     editPost: {
       enabled: false,
-      url: "https://github.com/Melody-Raven/OpaoGuard/edit/main/",
     },
     search: "pagefind",
     toc: true,
