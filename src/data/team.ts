@@ -6,7 +6,7 @@
  * languages 常用编程语言
  * location  居住地
  * email     邮箱
- * github    GitHub 用户名（用于显示头像，可留空）
+ * avatar    头像图片路径（图片放在 public/ 目录下，使用站内路径避免外链被墙）
  */
 export interface TeamMember {
   name: string;
@@ -14,7 +14,7 @@ export interface TeamMember {
   languages: string[];
   location: string;
   email: string;
-  github?: string;
+  avatar: string;
 }
 
 export const teamMembers: TeamMember[] = [
@@ -28,6 +28,6 @@ export const teamMembers: TeamMember[] = [
     languages: ["CSharp", "Vue"],
     location: "中国重庆",
     email: "Anym0r2@iCloud.com",
-    github: "Melody-Raven",
+    avatar: "/avatar.png",
   },
 ];

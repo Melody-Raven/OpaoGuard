@@ -29,18 +29,14 @@ const homePath = getRelativeLocaleUrl(locale, "");
         teamMembers.map(member => (
           <li class="team__member">
             <div class="team__head">
-              {
-                member.github && (
-                  <img
-                    class="team__avatar"
-                    src={`https://github.com/${member.github}.png?size=160`}
-                    alt={`${member.name} 的头像`}
-                    width="64"
-                    height="64"
-                    loading="lazy"
-                  />
-                )
-              }
+              <img
+                class="team__avatar"
+                src={member.avatar}
+                alt={`${member.name} 的头像`}
+                width="64"
+                height="64"
+                loading="lazy"
+              />
               <div class="team__heading">
                 <strong class="team__name">{member.name}</strong>
                 <ul class="team__tags">
