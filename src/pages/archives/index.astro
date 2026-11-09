@@ -27,6 +27,12 @@ if (!config.features.showArchives && notFoundUrl) {
   return Astro.rewrite(notFoundUrl);
 }
 
+// Redirect to 404 page if there are no posts
+const hasPosts = (await getCollection("posts", postFilter)).length > 0;
+if (!hasPosts && notFoundUrl) {
+  return Astro.rewrite(notFoundUrl);
+}
+
 const t = useTranslations(locale);
 
 const posts = await getCollection("posts");
