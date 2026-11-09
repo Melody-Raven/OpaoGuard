@@ -39,14 +39,37 @@ const homePath = getRelativeLocaleUrl(locale, "");
       {
         teamMembers.map(member => (
           <li class="team__member">
-            <strong class="team__name">{member.name}</strong>
+            <div class="team__head">
+              {
+                member.github && (
+                  <img
+                    class="team__avatar"
+                    src={`https://github.com/${member.github}.png?size=160`}
+                    alt={`${member.name} 的头像`}
+                    width="64"
+                    height="64"
+                    loading="lazy"
+                  />
+                )
+              }
+              <div class="team__heading">
+                <strong class="team__name">{member.name}</strong>
+                <ul class="team__tags">
+                  {member.languages.map(lang => (
+                    <li class="team__tag">{lang}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
             <p class="team__intro">
               {member.intro.map(line => (
                 <span class="team__line">{line}</span>
               ))}
             </p>
             <ul class="team__meta">
-              <li><strong>编程语言</strong>：{member.languages.join(" / ")}</li>
+              <li>
+                <strong>居住地</strong>：{member.location}
+              </li>
               <li>
                 <strong>邮箱</strong>：<a href={`mailto:${member.email}`}>
                   {member.email}
@@ -112,26 +135,76 @@ const homePath = getRelativeLocaleUrl(locale, "");
   }
 
   .home .team {
+    display: grid;
+    gap: 16px;
     margin: 0 0 16px;
     padding-left: 0;
     list-style: none;
-    border-top: 1px solid var(--outline-variant);
   }
 
   .home .team__member {
     margin: 0;
-    padding: 16px 0;
+    padding: 20px;
     list-style: none;
-    border-bottom: 1px solid var(--outline-variant);
+    border: 1px solid var(--outline-variant);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--accent) 4%, transparent);
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .home .team__member:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  .team__head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .team__avatar {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .team__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .team__name {
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 600;
   }
 
+  .team__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .team__tag {
+    padding: 2px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
   .team__intro {
-    margin: 8px 0 10px;
+    margin: 14px 0 12px;
     color: var(--muted-foreground);
   }
 
@@ -139,8 +212,18 @@ const homePath = getRelativeLocaleUrl(locale, "");
     display: block;
   }
 
+  .home .team__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 0;
+    padding: 12px 0 0;
+    border-top: 1px dashed var(--outline-variant);
+    list-style: none;
+  }
+
   .home .team__meta li {
-    margin: 4px 0;
+    margin: 0;
     font-size: 14px;
   }
 

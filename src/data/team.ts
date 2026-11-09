@@ -4,24 +4,30 @@
  * name      名字
  * intro     介绍（字符串数组，每项单独一行）
  * languages 常用编程语言
+ * location  居住地
  * email     邮箱
+ * github    GitHub 用户名（用于显示头像，可留空）
  */
 export interface TeamMember {
   name: string;
   intro: string[];
   languages: string[];
+  location: string;
   email: string;
+  github?: string;
 }
 
 export const teamMembers: TeamMember[] = [
   {
     name: "Raven / 骁亦",
     intro: [
-      "Opao成员。骁亦是一个热爱编程的人，主要居住地重庆。",
+      "骁亦他是一个热爱编程的人。",
       "他的主要兴趣爱好是 CSharp 混淆 / 反混淆 / 逆向（CrackMe），他非常喜欢福瑞文化，他是个 Gay，他喜欢嘴臭并且破解一些狗屎。",
-      "欢迎Furry来扩列（并没有对象），发送你的QQ号到下方邮箱，仅限Furry，挂圈的骡子勿扰😂",
+      "他欢迎Furry来扩列（他说他没有对象），发送你的QQ号到下方邮箱，仅限Furry。",
     ],
     languages: ["CSharp", "Vue"],
+    location: "中国重庆",
     email: "Anym0r2@iCloud.com",
+    github: "Melody-Raven",
   },
 ];
