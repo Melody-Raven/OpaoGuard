@@ -24,7 +24,7 @@ import config from "./astro-paper.config";
 
 export default defineConfig({
   site: config.site.url,
-  base: "/OpaoGuard",
+  base: "/",
   integrations: [
     mdx(),
     sitemap({

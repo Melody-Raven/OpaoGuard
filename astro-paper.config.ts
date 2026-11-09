@@ -2,7 +2,7 @@ import { defineAstroPaperConfig } from "./src/types/config";
 
 export default defineAstroPaperConfig({
   site: {
-    url: "https://melody-raven.github.io/OpaoGuard",
+    url: "https://opao.today",
     title: "Opao团队的博客",
     description: "Opao 团队的技术博客：项目动态、开发记录与经验分享。",
     author: "Opao",
