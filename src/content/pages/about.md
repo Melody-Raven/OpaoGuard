@@ -26,3 +26,9 @@ description: "本站的版权政策、评论政策与内容授权协议。"
 **License: [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/)**
 
 部分特殊标注的文章以 CC0 1.0 Universal 授权，这部分文章可以随意使用、转载，无需署名。
+
+## 联系
+
+如有任何问题或合作意向，欢迎通过邮箱联系：
+
+**邮箱**：[Anym0r2@iCloud.com](mailto:Anym0r2@iCloud.com)

@@ -1,6 +1,5 @@
 ---
 import type { HTMLAttributes } from "astro/types";
-import Socials from "./Socials.astro";
 import { useTranslations } from "@/i18n";
 
 type Props = {
@@ -21,7 +20,6 @@ const currentYear = new Date().getFullYear();
     <span class="footer__copy">
       {t.footer.copyright} &#169; {currentYear} · {t.footer.allRightsReserved}
     </span>
-    <Socials />
   </div>
 </footer>
 
