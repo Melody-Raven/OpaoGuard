@@ -23,19 +23,6 @@ jobs:
       - name: "☁️ Checkout repository"
         uses: actions/checkout@v7
 
-      - name: "🔧 Enable GitHub Pages"
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - name: "🌐 Bind custom domain"
-        run: |
-          gh api -X PUT repos/$GITHUB_REPOSITORY/pages \
-            -F build_type=workflow \
-            -F cname=opao.today
-        env:
-          GH_TOKEN: ${{ github.token }}
-
       - name: "🚀 Build with Astro"
         uses: withastro/action@v6
         with:
