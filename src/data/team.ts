@@ -4,7 +4,6 @@
  * name      名字
  * intro     一句话介绍
  * languages 常用编程语言
- * location  居住地
  * email     邮箱
  * github    GitHub 主页链接
  */
@@ -12,26 +11,17 @@ export interface TeamMember {
   name: string;
   intro: string;
   languages: string[];
-  location: string;
   email: string;
   github: string;
 }
 
 export const teamMembers: TeamMember[] = [
   {
-    name: "Opao",
-    intro: "团队负责人，负责博客整体运营与内容审核。",
-    languages: ["TypeScript", "Python"],
-    location: "中国 · 上海",
-    email: "opao@opao.today",
-    github: "https://github.com/Melody-Raven",
-  },
-  {
-    name: "成员二（示例）",
-    intro: "负责前端开发与技术分享，示例数据请替换。",
-    languages: ["Go", "Rust"],
-    location: "中国 · 深圳",
-    email: "member2@opao.today",
+    name: "Raven / 骁亦",
+    intro:
+      "Opao成员。骁亦是一个热爱编程的人，他的主要兴趣爱好是 CSharp 混淆 / 反混淆 / 逆向（CrackMe），他非常喜欢福瑞文化，他是个 Gay，他喜欢嘴臭并且破解一些狗屎。",
+    languages: ["CSharp", "Vue"],
+    email: "Anym0r2@iCloud.com",
     github: "https://github.com/Melody-Raven",
   },
 ];
