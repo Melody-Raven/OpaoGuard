@@ -6,14 +6,12 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
-import { useTranslations } from "@/i18n";
 import config from "@/config";
 import { teamMembers } from "@/data/team";
 
 const { posts: postsConfig } = config;
 
 const locale = Astro.currentLocale ?? config.site.lang;
-const t = useTranslations(locale);
 
 const posts = await getCollection("posts");
 const sortedPosts = getSortedPosts(posts);
@@ -89,9 +87,6 @@ const homePath = getRelativeLocaleUrl(locale, "");
         ))
       }
     </ul>
-    <p class="home__more">
-      <a href={getRelativeLocaleUrl(locale, "posts")}>{t.home.allPosts} →</a>
-    </p>
   </main>
   <Footer />
 </Layout>
@@ -185,7 +180,7 @@ const homePath = getRelativeLocaleUrl(locale, "");
     font-weight: 600;
   }
 
-  .team__tags {
+  .home .team__tags {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -194,7 +189,8 @@ const homePath = getRelativeLocaleUrl(locale, "");
     list-style: none;
   }
 
-  .team__tag {
+  .home .team__tag {
+    margin: 0;
     padding: 2px 10px;
     border: 1px solid var(--accent);
     border-radius: 999px;
@@ -240,11 +236,6 @@ const homePath = getRelativeLocaleUrl(locale, "");
     padding-left: 0 !important;
     list-style: none;
     border-top: 1px solid var(--outline-variant);
-  }
-
-  .home__more {
-    margin-top: 8px;
-    font-size: 14px;
   }
 
   @media (max-width: 760px) {
