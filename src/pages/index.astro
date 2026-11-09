@@ -39,13 +39,12 @@ const homePath = getRelativeLocaleUrl(locale, "");
       {
         teamMembers.map(member => (
           <li class="team__member">
-            <div class="team__head">
-              <strong class="team__name">{member.name}</strong>
-              <a href={member.github} target="_blank" rel="noopener">
-                GitHub ↗
-              </a>
-            </div>
-            <p class="team__intro">{member.intro}</p>
+            <strong class="team__name">{member.name}</strong>
+            <p class="team__intro">
+              {member.intro.map(line => (
+                <span class="team__line">{line}</span>
+              ))}
+            </p>
             <ul class="team__meta">
               <li><strong>编程语言</strong>：{member.languages.join(" / ")}</li>
               <li>
@@ -126,26 +125,18 @@ const homePath = getRelativeLocaleUrl(locale, "");
     border-bottom: 1px solid var(--outline-variant);
   }
 
-  .team__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
   .team__name {
     font-size: 17px;
     font-weight: 600;
   }
 
-  .team__head a {
-    flex-shrink: 0;
-    font-size: 14px;
-  }
-
   .team__intro {
     margin: 8px 0 10px;
     color: var(--muted-foreground);
+  }
+
+  .team__line {
+    display: block;
   }
 
   .home .team__meta li {
