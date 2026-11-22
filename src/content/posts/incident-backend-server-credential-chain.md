@@ -9,7 +9,7 @@ tags:
   - 凭据安全
   - 绒兽社区
 featured: true
-draft: false
+draft: true
 ---
 
 大家好，这里是Raven。我朋友的项目"绒兽社区"遭遇了AI渗透，我们来看一下这些脑残的奇葩操作，真是奇异搞笑😂
