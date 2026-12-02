@@ -14,15 +14,15 @@
   const SETTINGS_KEY = 'opao.settings.v1';
 
   const KIND = [
-    { name: '坦克', icon: 'tank', cost: 350, key: '1', scale: 1.65,
+    { name: '坦克', icon: 'tank', cost: 350, key: '1', scale: 1.9,
       body: 'units/tank.png', frames: 3, turret: 'units/tank_turret.png', dead: 'units/tank_dead.png', deadFrames: 1, barrel: 20 },
-    { name: '激光坦克', icon: 'laser', cost: 800, key: '2', scale: 1.75,
+    { name: '激光坦克', icon: 'laser', cost: 800, key: '2', scale: 1.95,
       body: 'units/laser_tank.png', frames: 3, turret: 'units/laser_tank_turret.png', dead: 'units/laser_tank_dead.png', deadFrames: 1, barrel: 24 },
-    { name: '猛犸坦克', icon: 'mammoth', cost: 1800, key: '3', scale: 1.7,
+    { name: '猛犸坦克', icon: 'mammoth', cost: 1800, key: '3', scale: 1.85,
       body: 'units/mammoth_tank.png', frames: 3, turret: 'units/mammoth_tank_turret.png', dead: 'units/mammoth_tank_dead.png', deadFrames: 1, barrel: 25 },
-    { name: '直升机', icon: 'heli', cost: 600, key: '4', scale: 1.55,
+    { name: '直升机', icon: 'heli', cost: 600, key: '4', scale: 1.7,
       body: 'units/helicopter.png', frames: 1, turret: null, dead: 'units/helicopter_dead.png', deadFrames: 1, barrel: 10 },
-    { name: '采矿车', icon: 'harvester', cost: 300, key: '5', scale: 1.25,
+    { name: '采矿车', icon: 'harvester', cost: 300, key: '5', scale: 1.35,
       body: 'units/extractor.png', frames: 4, turret: null, dead: null, deadFrames: 1, barrel: 0 }
   ];
 
@@ -70,6 +70,7 @@
 
   /* ------------------------------ assets ------------------------------ */
   const ASSET_BASE = '../assets/game/';
+  const ASSET_Q = '?v=3';
   const images = {
     terrain: 'terrain.jpg',
     minimap: 'terrain_mini.jpg',
@@ -95,13 +96,13 @@
       const im = new Image();
       im.onload = () => { IMG[name] = im; resolve(); };
       im.onerror = () => { console.warn('image missing', file); resolve(); };
-      im.src = ASSET_BASE + file;
+      im.src = ASSET_BASE + file + ASSET_Q;
     });
   }
 
   async function loadAll() {
     const entries = Object.entries(images);
-    const wasmP = fetch(ASSET_BASE + 'rw_engine.wasm').then(r => r.arrayBuffer());
+    const wasmP = fetch(ASSET_BASE + 'rw_engine.wasm' + ASSET_Q).then(r => r.arrayBuffer());
     let done = 0;
     const total = entries.length + 2;
     const prog = (t) => {
@@ -209,7 +210,7 @@
     marquee.width = canvas.width; marquee.height = canvas.height;
     cam.zoom = Math.min(cam.zoom, 2.2);
     if (gameState === 'loading' || gameState === 'start') {
-      cam.zoom = clampZoom(Math.min(viewW, viewH) / 1000);
+      cam.zoom = clampZoom(Math.min(viewW, viewH) / 720);
       cam.x = 230; cam.y = 1270;
     }
     clampCamera();
@@ -348,7 +349,7 @@
     exp.init((Math.random() * 0xffffffff) >>> 0, settings.difficulty | 0);
     readState();
     cam.x = 900; cam.y = 1270;
-    cam.zoom = clampZoom(Math.min(viewW, viewH) / 900);
+    cam.zoom = clampZoom(Math.min(viewW, viewH) / 720);
     clampCamera();
     document.getElementById('over').classList.add('hidden');
     document.getElementById('hud').classList.remove('hidden');
@@ -407,7 +408,7 @@
       g.addColorStop(0, 'rgba(255,190,80,' + (0.16 + pulse * 0.1) + ')');
       g.addColorStop(1, 'rgba(255,160,40,0)');
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(o.x, o.y, Math.max(0.1, o.r), 0, Math.PI * 2); ctx.fill();
       if (IMG.ore) {
         for (const [dx, dy, s] of [[-26, 4, 0.9], [16, -14, 0.75], [10, 22, 0.65]]) {
           ctx.globalAlpha = 0.95;
@@ -445,7 +446,7 @@
 
     // order markers
     for (const o of orders) {
-      const t = 1 - o.life / o.max;
+      const t = Math.min(1, Math.max(0, 1 - o.life / o.max));
       ctx.strokeStyle = o.attack ? 'rgba(255,90,70,' + (1 - t) + ')' : 'rgba(140,220,140,' + (1 - t) + ')';
       ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(o.x, o.y, 6 + t * 26, 0, Math.PI * 2); ctx.stroke();
@@ -459,7 +460,7 @@
     for (const r of rings) {
       ctx.globalAlpha = Math.max(0, r.life / 0.6);
       ctx.strokeStyle = r.color; ctx.lineWidth = r.w;
-      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(r.x, r.y, Math.max(0.1, r.r), 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
     }
 
@@ -505,7 +506,7 @@
   function drawHQ(team, x, y, hp, vx0, vy0, vx1, vy1) {
     if (!x || x < vx0 || x > vx1 || y < vy0 || y > vy1) return;
     const im = IMG.hq;
-    const sc = 1.75;
+    const sc = 1.85;
     const w = im.width * sc, h = im.height * sc;
     // base shadow
     ctx.fillStyle = 'rgba(0,0,0,.35)';
@@ -689,7 +690,7 @@
       d.className = 'card';
       d.dataset.kind = i;
       d.innerHTML = `<span class="hot">${k.key}</span><span class="qbadge"></span>
-        <div class="thumb"><img src="${ASSET_BASE}icons/${k.icon}.png" alt=""></div>
+        <div class="thumb"><img src="${ASSET_BASE}icons/${k.icon}.png${ASSET_Q}" alt=""></div>
         <div class="nm">${k.name}</div><div class="cost">${k.cost}</div>`;
       d.addEventListener('click', () => tryBuild(i));
       wrap.appendChild(d);
@@ -699,7 +700,7 @@
     d.className = 'card';
     d.dataset.kind = 4;
     d.innerHTML = `<span class="hot">5</span><span class="qbadge"></span>
-      <div class="thumb"><img src="${ASSET_BASE}icons/harvester.png" alt=""></div>
+      <div class="thumb"><img src="${ASSET_BASE}icons/harvester.png${ASSET_Q}" alt=""></div>
       <div class="nm">采矿车</div><div class="cost">300</div>`;
     d.addEventListener('click', () => tryBuild(4));
     // replace grid to 5 columns
@@ -966,7 +967,7 @@
     const mm = Math.floor(state[10] / 60), ss = Math.floor(state[10] % 60);
     el('overDesc').innerHTML = win
       ? `敌军指挥中心已被摧毁。<br>用时 ${mm} 分 ${ss} 秒 · 剩余部队 ${Math.round(state[11])}`
-      : `我方指挥中心失守。<br>坚持了 ${mm} 分 ${ss} 秒 · 歼灭敌军 ${Math.max(0, 24 - Math.round(state[12]))} 个单位`;
+      : `我方指挥中心失守。<br>坚持了 ${mm} 分 ${ss} 秒 · 敌军仍有 ${Math.round(state[12])} 个单位`;
     el('over').classList.remove('hidden');
     sfx(win ? 'spawn' : 'boom');
   }
