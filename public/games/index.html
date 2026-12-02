@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17191e">
+<title>游戏库 — Opao Games</title>
+<link rel="stylesheet" href="assets/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/portal.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="inner">
+    <a class="brand" href="../">
+      <span class="mark">O</span>
+      <span>Opao Games<small>GAME LIBRARY</small></span>
+    </a>
+    <nav>
+      <a href="./">游戏库</a>
+      <a href="#about">关于</a>
+      <a href="#feedback">反馈</a>
+    </nav>
+    <div class="right">
+      <button class="icon-btn" title="搜索" data-toast="搜索功能即将上线">⌕</button>
+      <a class="solid-btn" href="rusted-warfare/">开始游戏</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="layout">
+
+    <!-- sidebar -->
+    <aside class="side">
+      <a class="home" href="./">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1 1 7h2v7h4V9h2v5h4V7h2L8 1z"/></svg>
+        主页
+      </a>
+      <div class="group">游戏</div>
+      <a class="gitem active" href="rusted-warfare/">
+        <img src="assets/img/rw-thumb.jpg" alt="">
+        <span class="nm">铁锈战争<small>Rusted Warfare</small></span>
+        <span class="dot"></span>
+      </a>
+      <div class="gitem soon">
+        <div style="width:42px;height:42px;border-radius:7px;background:repeating-linear-gradient(45deg,#242932,#242932 6px,#2b313b 6px,#2b313b 12px)"></div>
+        <span class="nm">更多移植作品<small>筹备中</small></span>
+      </div>
+      <div class="group">信息</div>
+      <a class="gitem" href="#about"><span class="nm">关于本站<small>WebAssembly 游戏库</small></span></a>
+      <a class="gitem" href="#feedback"><span class="nm">问题反馈<small>BUG / 建议</small></span></a>
+    </aside>
+
+    <!-- main -->
+    <main>
+      <section class="hero">
+        <img class="bg" src="assets/img/rw-cover.jpg" alt="铁锈战争">
+        <div class="shade"></div>
+        <div class="content">
+          <span class="tagline">WASM · 即时战略 · 触屏可玩</span>
+          <h1>铁锈战争</h1>
+          <div class="en">RUSTED WARFARE · WEB EDITION</div>
+          <p>经典像素即时战略游戏《铁锈战争》的浏览器移植版。全部模拟逻辑编译为 WebAssembly，在本地运行，无需下载客户端；鼠标与触屏均可操作。</p>
+          <div class="btns">
+            <a class="btn-accent" href="rusted-warfare/">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5-9-5.5z"/></svg>
+              进入游戏
+            </a>
+            <a class="btn-line" href="rusted-warfare/#settings">游戏设置</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="about">
+        <h2>游戏库 <small>LIBRARY</small></h2>
+        <div class="cards">
+          <article class="gcard">
+            <a class="cover" href="rusted-warfare/">
+              <img src="assets/img/rw-thumb.jpg" alt="铁锈战争封面">
+              <span class="badge-play">可游玩 · WASM</span>
+            </a>
+            <div class="body">
+              <div class="title">铁锈战争</div>
+              <div class="sub">RUSTED WARFARE · 1.15 素材</div>
+              <div class="desc">像素风即时战略。采矿、暴兵、推进，摧毁敌军指挥中心。单位与地形素材取自原版游戏。</div>
+              <div class="foot">
+                <span class="size">≈ 3.9 MB</span>
+                <a class="play" href="rusted-warfare/">开始游戏</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="gcard soon">
+            <div class="cover"><span>筹备中</span></div>
+            <div class="body">
+              <div class="title">更多移植作品</div>
+              <div class="sub">COMING SOON</div>
+              <div class="desc">游戏库会持续加入新的浏览器移植作品，全部采用前端运行、即点即玩的方式。</div>
+              <div class="foot"><span class="size">—</span><span class="play" style="opacity:.5">敬请期待</span></div>
+            </div>
+          </article>
+
+          <article class="gcard soon">
+            <div class="cover"><span>筹备中</span></div>
+            <div class="body">
+              <div class="title">经典游戏移植</div>
+              <div class="sub">COMING SOON</div>
+              <div class="desc">如果你有想在浏览器里玩到的经典游戏，欢迎反馈，我们会评估移植与适配触屏的可行性。</div>
+              <div class="foot"><span class="size">—</span><span class="play" style="opacity:.5">敬请期待</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2>说明 <small>NOTES</small></h2>
+        <div class="info-grid">
+          <div class="info">
+            <h3>无需下载</h3>
+            <p>游戏本体以 WebAssembly 形式在浏览器本地运行，不连接任何服务器。首次进入需要加载约 3.9 MB 的素材，之后会走浏览器缓存。</p>
+          </div>
+          <div class="info">
+            <h3>触屏适配</h3>
+            <p>单指点击选择与下达命令，拖动框选部队，双指缩放与平移视野。界面按钮针对手机屏幕做了缩放与安全区适配。</p>
+          </div>
+          <div class="info">
+            <h3>存档</h3>
+            <p>设置与本地存档保存在当前浏览器中。云存档功能尚在规划，可通过“存档”页导出 JSON 文件手动备份。</p>
+          </div>
+          <div class="info warn" id="feedback">
+            <h3>反馈</h3>
+            <p>移植版难免与原版存在差异或 BUG。发现问题或想推荐游戏，欢迎联系站点管理员反馈。</p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>Opao Games · 前端 WASM 游戏库</span>
+        <span>素材版权归 Corroding Games 所有 · 仅供学习交流</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script src="assets/js/portal.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17191e">
+<title>铁锈战争 · Rusted Warfare — Opao Games</title>
+<link rel="stylesheet" href="../assets/vendor/bootstrap.min.css">
+<link rel="stylesheet" href="../assets/css/portal.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="inner">
+    <a class="brand" href="../">
+      <span class="mark">O</span>
+      <span>Opao Games<small>GAME LIBRARY</small></span>
+    </a>
+    <nav>
+      <a href="../">游戏库</a>
+      <a href="#settings">设置</a>
+      <a href="../#feedback">反馈</a>
+    </nav>
+    <div class="right">
+      <a class="ghost-btn" href="../">返回游戏库</a>
+      <a class="solid-btn" href="../play/">开始游戏</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="breadcrumb"><a href="../">游戏库</a> / 铁锈战争</div>
+
+  <section class="detail-banner">
+    <img class="bg" src="../assets/img/rw-banner.jpg" alt="">
+    <div class="shade"></div>
+    <div class="content">
+      <h1>铁锈战争</h1>
+      <div class="en">RUSTED WARFARE · WEBASSEMBLY EDITION</div>
+      <div class="meta">
+        <span>即时战略 RTS</span>
+        <span>触屏适配</span>
+        <span>前端 WASM 运行</span>
+        <span>1.15 原版素材</span>
+        <span>≈ 3.9 MB</span>
+      </div>
+      <div class="btns" style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn-accent" href="../play/">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5-9-5.5z"/></svg>
+          开始游戏
+        </a>
+        <a class="btn-line" href="https://corrodinggames.com/rusted_warfare" target="_blank" rel="noopener">购买正版</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="tabs">
+    <button class="active" data-tab="tab-settings">设置</button>
+    <button data-tab="tab-download">下载</button>
+    <button data-tab="tab-save">存档</button>
+  </div>
+
+  <!-- 设置 -->
+  <div class="tabpane active" id="tab-settings">
+    <div class="setting-block">
+      <h3>游戏</h3>
+      <div class="row-set">
+        <div class="label">难度<small>影响敌方收入、部队上限与进攻频率</small></div>
+        <select class="form-select" id="set-difficulty">
+          <option value="0">简单</option>
+          <option value="1">普通</option>
+          <option value="2">困难</option>
+        </select>
+      </div>
+      <div class="row-set">
+        <div class="label">画面质量<small>降低渲染分辨率可提升低端设备帧率</small></div>
+        <select class="form-select" id="set-quality">
+          <option value="high">高</option>
+          <option value="medium">中</option>
+          <option value="low">低（省电）</option>
+        </select>
+      </div>
+      <div class="row-set">
+        <div class="label">单位阴影<small>关闭可略微提升性能</small></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="set-shadows"></div>
+      </div>
+      <div class="row-set">
+        <div class="label">始终显示血条<small>关闭后仅受伤或选中时显示</small></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="set-hpbars"></div>
+      </div>
+      <div class="row-set">
+        <div class="label">显示帧率<small>在右下角显示 FPS</small></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="set-fps"></div>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <h3>声音</h3>
+      <div class="row-set">
+        <div class="label">音乐音量</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" class="form-range" id="set-music" min="0" max="100" step="5">
+          <span class="range-val" id="musicVal">30%</span>
+        </div>
+      </div>
+      <div class="row-set">
+        <div class="label">音效音量</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" class="form-range" id="set-sfx" min="0" max="100" step="5">
+          <span class="range-val" id="sfxVal">70%</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn-save" id="btnSaveSet">保存设置</button>
+      <button class="btn-soft" id="btnResetSet">恢复默认</button>
+      <a class="btn-soft" href="../play/" style="display:inline-grid;place-items:center">开始游戏</a>
+    </div>
+    <p class="note" style="margin-top:14px">设置保存在本浏览器中，进入游戏后自动应用。修改难度后需要重新开始一局才会生效。</p>
+  </div>
+
+  <!-- 下载 -->
+  <div class="tabpane" id="tab-download">
+    <div class="setting-block">
+      <h3>无需下载客户端</h3>
+      <p class="note">
+        本移植版的模拟逻辑（Rust）被编译为 WebAssembly，与地图、单位贴图、音乐一起由浏览器按需加载，不依赖任何后端服务。
+        首次进入游戏需要加载约 <b style="color:#e7edf5">3.9 MB</b> 资源，之后会命中浏览器缓存。
+      </p>
+      <div class="row-set" style="margin-top:12px">
+        <div class="label">本地缓存占用<small>包含贴图、音乐与 WASM 模块</small></div>
+        <span id="cacheSize" style="color:#8cc3ff;font-size:13px">—</span>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <a class="btn-save" href="../play/" style="display:inline-grid;place-items:center;text-decoration:none">加载并进入游戏</a>
+        <button class="btn-soft" id="btnClearCache">清除本地缓存</button>
+      </div>
+    </div>
+    <div class="setting-block">
+      <h3>运行要求</h3>
+      <p class="note">
+        需要支持 WebAssembly 与 Canvas 2D 的现代浏览器（Chrome / Edge / Safari / Firefox 近两年版本）。
+        建议使用横屏游玩；移动端首次点击“进入战场”后才会开始播放声音。
+      </p>
+    </div>
+  </div>
+
+  <!-- 存档 -->
+  <div class="tabpane" id="tab-save">
+    <div class="setting-block">
+      <h3>本地存档</h3>
+      <p class="note">导出当前设置与本地数据为 JSON 文件，换设备后可导入恢复。对局本身不保留战场进度。</p>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn-save" id="btnExport">导出存档</button>
+        <label class="btn-soft" style="display:inline-grid;place-items:center;cursor:pointer">
+          导入存档<input type="file" id="importFile" accept="application/json" hidden>
+        </label>
+      </div>
+    </div>
+    <div class="setting-block">
+      <h3>云存档</h3>
+      <p class="note">
+        云存档同步功能正在规划中。目前可以使用上面的导出 / 导入在设备之间手动迁移设置。
+      </p>
+    </div>
+  </div>
+
+  <footer>
+    <span>Opao Games · 铁锈战争 Web 移植版</span>
+    <span>原作 © Corroding Games · 本站仅供学习交流</span>
+  </footer>
+</div>
+
+<script src="../assets/js/portal.js"></script>
+</body>
+</html>
