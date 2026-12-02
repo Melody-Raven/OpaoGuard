@@ -1,5 +1,6 @@
 // Rusted Warfare - web port core simulation, compiled to WebAssembly.
 // Renders in JS; this module owns units, economy, combat and the AI.
+// Unit stats are generated from the original game INI files (units_gen.rs).
 #![allow(static_mut_refs)]
 
 use std::f32::consts::PI;
@@ -8,35 +9,33 @@ const MAX_UNITS: usize = 512;
 const WORLD: f32 = 2600.0;
 pub const HQ_ID: u32 = 0xFFFF_FFFF;
 
-// unit kinds
+// legacy kind ids kept for the five original build-menu slots
 pub const K_TANK: u8 = 0;
 pub const K_LASER: u8 = 1;
 pub const K_MAMMOTH: u8 = 2;
 pub const K_HELI: u8 = 3;
 pub const K_HARVESTER: u8 = 4;
 
-#[derive(Clone, Copy)]
-pub struct Stats {
-    pub cost: f32,
-    pub hp: f32,
-    pub speed: f32,
-    pub range: f32,
-    pub dmg: f32,
-    pub reload: f32,
-    pub radius: f32,
-    pub air: bool,
-    pub attack: bool,
-    pub build_time: f32,
+include!("units_gen.rs");
+
+#[inline]
+fn def(kind: u8) -> Def {
+    DEFS.get(kind as usize).copied().unwrap_or(DEFS[0])
 }
 
-pub fn stats(kind: u8) -> Stats {
-    match kind {
-        K_TANK => Stats { cost: 350.0, hp: 260.0, speed: 96.0, range: 180.0, dmg: 15.0, reload: 0.72, radius: 14.0, air: false, attack: true, build_time: 2.9 },
-        K_LASER => Stats { cost: 800.0, hp: 430.0, speed: 78.0, range: 250.0, dmg: 58.0, reload: 2.3, radius: 16.0, air: false, attack: true, build_time: 6.6 },
-        K_MAMMOTH => Stats { cost: 1800.0, hp: 2400.0, speed: 56.0, range: 235.0, dmg: 46.0, reload: 1.9, radius: 24.0, air: false, attack: true, build_time: 15.0 },
-        K_HELI => Stats { cost: 600.0, hp: 165.0, speed: 168.0, range: 155.0, dmg: 8.0, reload: 0.34, radius: 15.0, air: true, attack: true, build_time: 5.0 },
-        _ => Stats { cost: 300.0, hp: 300.0, speed: 86.0, range: 0.0, dmg: 0.0, reload: 1.0, radius: 16.0, air: false, attack: false, build_time: 2.5 },
-    }
+#[inline]
+fn is_building(kind: u8) -> bool {
+    def(kind).flags & F_BUILDING != 0
+}
+
+#[inline]
+fn is_harvester(kind: u8) -> bool {
+    def(kind).flags & F_HARVESTER != 0
+}
+
+#[inline]
+fn can_attack_air(kind: u8) -> bool {
+    def(kind).flags & F_ANTIAIR != 0
 }
 
 #[derive(Clone, Copy)]
@@ -82,6 +81,8 @@ struct Game {
     selected_count: u32,
 }
 
+const ORE_POS: [(f32, f32); 4] = [(700.0, 700.0), (700.0, 1900.0), (1900.0, 700.0), (1900.0, 1900.0)];
+
 static mut GAME: Game = Game {
     units: Vec::new(),
     next_id: 1,
@@ -119,9 +120,10 @@ impl Game {
     }
 
     fn spawn(&mut self, kind: u8, team: u8, x: f32, y: f32) -> u32 {
-        let s = stats(kind);
+        let s = def(kind);
         let id = self.next_id;
         self.next_id += 1;
+        let building = s.flags & F_BUILDING != 0;
         let u = Unit {
             id,
             kind,
@@ -130,8 +132,8 @@ impl Game {
             y: y.clamp(20.0, WORLD - 20.0),
             hp: s.hp,
             max_hp: s.hp,
-            angle: if team == 0 { 0.0 } else { PI },
-            turret: if team == 0 { 0.0 } else { PI },
+            angle: if building { 0.0 } else if team == 0 { 0.0 } else { PI },
+            turret: if building { 0.0 } else if team == 0 { 0.0 } else { PI },
             tx: x,
             ty: y,
             target_id: 0,
@@ -146,23 +148,45 @@ impl Game {
             harvester_state: 0,
         };
         self.units.push(u);
-        self.effect(8.0, x, y, 0.0, 0.0, team as f32);
+        if !building {
+            self.effect(8.0, x, y, 0.0, 0.0, team as f32);
+        }
         id
     }
 
-    fn spawn_at_hq(&mut self, kind: u8, team: u8) {
-        let (hx, hy) = self.hq_pos[team as usize];
+    fn base_origin(&self, kind: u8, team: u8) -> (f32, f32) {
+        // Prefer a factory owned by the team, otherwise the command centre.
+        let mut best = self.hq_pos[team as usize];
+        let mut bd = f32::MAX;
+        for u in self.units.iter() {
+            if u.alive && u.team == team && def(u.kind).flags & F_FACTORY != 0 {
+                let (hx, hy) = self.hq_pos[team as usize];
+                let d = (u.x - hx).powi(2) + (u.y - hy).powi(2);
+                if d < bd {
+                    bd = d;
+                    best = (u.x, u.y);
+                }
+            }
+        }
+        if bd == f32::MAX {
+            // no factory: command centre
+            best = self.hq_pos[team as usize];
+        }
+        best
+    }
+
+    fn spawn_at_base(&mut self, kind: u8, team: u8) {
+        let (bx, by) = self.base_origin(kind, team);
         let dir = if team == 0 { 1.0 } else { -1.0 };
         let jitter = (rand_f(self) - 0.5) * 90.0;
-        let x = hx + dir * (95.0 + rand_f(self) * 40.0);
-        let y = hy + jitter;
+        let x = bx + dir * (95.0 + rand_f(self) * 40.0);
+        let y = by + jitter;
         self.spawn(kind, team, x, y);
     }
 
     fn nearest_ore(&self, x: f32, y: f32) -> (f32, f32) {
         let mut best = (0.0f32, 0.0f32);
         let mut bd = f32::MAX;
-        const ORE_POS: [(f32, f32); 4] = [(700.0, 700.0), (700.0, 1900.0), (1900.0, 700.0), (1900.0, 1900.0)];
         for (ox, oy) in ORE_POS.iter() {
             let d = (ox - x) * (ox - x) + (oy - y) * (oy - y);
             if d < bd {
@@ -173,21 +197,13 @@ impl Game {
         best
     }
 
-    fn enemy_hq_in_range(&self, team: u8, x: f32, y: f32, range: f32) -> bool {
-        let et = (1 - team) as usize;
-        if self.hq_hp[et] <= 0.0 {
-            return false;
-        }
-        let (hx, hy) = self.hq_pos[et];
-        (hx - x).powi(2) + (hy - y).powi(2) <= (range + 68.0).powi(2)
-    }
-
     fn acquire(&mut self, idx: usize) {
         let u = self.units[idx];
-        let s = stats(u.kind);
-        if !s.attack {
+        let s = def(u.kind);
+        if s.flags & F_ATTACK == 0 {
             return;
         }
+        let air_ok = s.flags & F_ANTIAIR != 0;
         // validate current target
         if u.target_id == HQ_ID {
             let et = (1 - u.team) as usize;
@@ -201,7 +217,7 @@ impl Game {
             self.units[idx].target_id = 0;
         } else if u.target_id != 0 {
             if let Some(t) = self.units.iter().find(|t| t.id + 1 == u.target_id) {
-                if t.alive && t.team != u.team {
+                if t.alive && t.team != u.team && (air_ok || def(t.kind).flags & F_AIR == 0) {
                     let d = (t.x - u.x).powi(2) + (t.y - u.y).powi(2);
                     if d <= (s.range * 1.9).powi(2) {
                         return;
@@ -218,9 +234,12 @@ impl Game {
             if !t.alive || t.team == u.team {
                 continue;
             }
+            if !air_ok && def(t.kind).flags & F_AIR != 0 {
+                continue;
+            }
             let d = (t.x - u.x).powi(2) + (t.y - u.y).powi(2);
             // harvesters are lower priority targets
-            let w = if t.kind == K_HARVESTER { d * 2.2 } else { d };
+            let w = if is_harvester(t.kind) { d * 2.2 } else { d };
             if d < bd && w < bd {
                 bd = d;
                 best = t.id + 1;
@@ -255,14 +274,14 @@ impl Game {
 
     fn update_unit(&mut self, idx: usize, dt: f32) {
         let mut u = self.units[idx];
-        let s = stats(u.kind);
+        let s = def(u.kind);
         if u.hp <= 0.0 {
             return;
         }
         u.flash = (u.flash - dt).max(0.0);
         u.cd = (u.cd - dt).max(0.0);
 
-        if u.kind == K_HARVESTER {
+        if is_harvester(u.kind) {
             let (ox, oy) = self.nearest_ore(u.x, u.y);
             let d2 = (ox - u.x).powi(2) + (oy - u.y).powi(2);
             if d2 > 70.0 * 70.0 {
@@ -289,13 +308,12 @@ impl Game {
                     u.cmd_move = false;
                     u.moving = false;
                     u.turret = (ty - u.y).atan2(tx - u.x) + PI / 2.0;
-                    u.angle = u.turret;
-                    if u.cd <= 0.0 {
+                    if !is_building(u.kind) {
+                        u.angle = u.turret;
+                    }
+                    if u.cd <= 0.0 && s.dmg > 0.0 {
                         u.cd = s.reload;
-                        let mut dmg = s.dmg;
-                        if u.kind == K_MAMMOTH {
-                            dmg *= 2.0;
-                        }
+                        let dmg = s.dmg;
                         if u.target_id == HQ_ID {
                             let et = (1 - u.team) as usize;
                             self.hq_hp[et] = (self.hq_hp[et] - dmg).max(0.0);
@@ -314,22 +332,23 @@ impl Game {
                                 self.effect(3.0, dx, dy, 0.0, 0.0, tkind as f32);
                             }
                         }
-                        let beam = match u.kind {
-                            K_LASER => 1.0,
-                            K_MAMMOTH => 2.0,
-                            K_HELI => 4.0,
-                            _ => 3.0,
+                        let beam = if s.dmg >= 100.0 || s.reload >= 2.0 {
+                            1.0
+                        } else if s.dmg <= 20.0 && s.reload < 0.7 {
+                            4.0
+                        } else {
+                            3.0
                         };
                         self.effect(beam, u.x, u.y, tx, ty, u.team as f32);
                     }
-                } else if u.attack_move || u.target_id != 0 {
+                } else if !is_building(u.kind) && (u.attack_move || u.target_id != 0) {
                     u.tx = tx;
                     u.ty = ty;
                     u.cmd_move = true;
                 }
             }
 
-            if u.cmd_move {
+            if u.cmd_move && !is_building(u.kind) && s.speed > 0.0 {
                 let dx = u.tx - u.x;
                 let dy = u.ty - u.y;
                 let d = (dx * dx + dy * dy).sqrt();
@@ -363,16 +382,21 @@ impl Game {
             if !self.units[i].alive {
                 continue;
             }
-            let si = stats(self.units[i].kind);
-            if si.air {
+            let si = def(self.units[i].kind);
+            if si.flags & F_AIR != 0 {
                 continue;
             }
+            let bi = si.flags & F_BUILDING != 0;
             for j in (i + 1)..n {
                 if !self.units[j].alive {
                     continue;
                 }
-                let sj = stats(self.units[j].kind);
-                if sj.air {
+                let sj = def(self.units[j].kind);
+                if sj.flags & F_AIR != 0 {
+                    continue;
+                }
+                let bj = sj.flags & F_BUILDING != 0;
+                if bi && bj {
                     continue;
                 }
                 let dx = self.units[j].x - self.units[i].x;
@@ -384,11 +408,18 @@ impl Game {
                     let push = (min - d) * 0.5;
                     let nx = dx / d;
                     let ny = dy / d;
-                    self.units[i].x -= nx * push;
-                    self.units[i].y -= ny * push;
-                    self.units[j].x += nx * push;
-                    self.units[j].y += ny * push;
+                    if !bi {
+                        self.units[i].x -= nx * push;
+                        self.units[i].y -= ny * push;
+                    }
+                    if !bj {
+                        self.units[j].x += nx * push;
+                        self.units[j].y += ny * push;
+                    }
                 }
+            }
+            if bi {
+                continue;
             }
             // keep units out of the HQs
             for t in 0..2 {
@@ -415,7 +446,7 @@ impl Game {
         let alive_ai: Vec<usize> = (0..self.units.len())
             .filter(|&i| self.units[i].alive && self.units[i].team == 1)
             .collect();
-        let harvesters = alive_ai.iter().filter(|&&i| self.units[i].kind == K_HARVESTER).count();
+        let harvesters = alive_ai.iter().filter(|&&i| is_harvester(self.units[i].kind)).count();
         let fighters = alive_ai.len() - harvesters;
         let cap = (7.0 + diff * 4.0) as usize;
 
@@ -424,23 +455,28 @@ impl Game {
             if harvesters < 2 {
                 if self.credits[1] >= 300.0 {
                     self.credits[1] -= 300.0;
-                    self.spawn_at_hq(K_HARVESTER, 1);
+                    self.spawn_at_base(K_HARVESTER, 1);
                 }
             } else if fighters < cap {
-                let r = rand_f(self);
-                let kind = if r < 0.46 {
-                    K_TANK
-                } else if r < 0.68 {
-                    K_HELI
-                } else if r < 0.9 {
-                    K_LASER
-                } else {
-                    K_MAMMOTH
-                };
-                let cost = stats(kind).cost;
-                if self.credits[1] >= cost {
+                // pick a random affordable combat unit from the original roster
+                let mut cands: Vec<u8> = Vec::new();
+                for k in 0..NUM_KINDS as u8 {
+                    let d = def(k);
+                    if d.flags & F_ATTACK == 0 || d.flags & F_BUILDING != 0 || d.flags & F_NAVAL != 0 {
+                        continue;
+                    }
+                    if d.cost > 4200.0 || d.cost < 100.0 {
+                        continue;
+                    }
+                    if self.credits[1] >= d.cost {
+                        cands.push(k);
+                    }
+                }
+                if !cands.is_empty() {
+                    let pick = cands[(rand_f(self) * cands.len() as f32) as usize % cands.len()];
+                    let cost = def(pick).cost;
                     self.credits[1] -= cost;
-                    self.spawn_at_hq(kind, 1);
+                    self.spawn_at_base(pick, 1);
                 }
             }
         }
@@ -449,7 +485,7 @@ impl Game {
             self.ai_wave_timer = 60.0 - diff * 9.0 + rand_f(self) * 12.0;
             let (px, py) = self.hq_pos[0];
             for &i in alive_ai.iter() {
-                if self.units[i].kind == K_HARVESTER {
+                if is_harvester(self.units[i].kind) || is_building(self.units[i].kind) {
                     continue;
                 }
                 self.units[i].attack_move = true;
@@ -459,6 +495,32 @@ impl Game {
                 self.units[i].ty = py + (rand_f(self) - 0.5) * 240.0;
             }
         }
+    }
+
+    fn income(&self, team: u8) -> f32 {
+        let base = if team == 0 {
+            14.0
+        } else {
+            11.0 + self.difficulty as f32 * 3.0
+        };
+        let mut inc = base;
+        for u in self.units.iter() {
+            if u.alive && u.team == team {
+                if is_harvester(u.kind) {
+                    for (ox, oy) in ORE_POS.iter() {
+                        if (ox - u.x).powi(2) + (oy - u.y).powi(2) < 85.0 * 85.0 {
+                            inc += 6.0;
+                            break;
+                        }
+                    }
+                }
+                let d = def(u.kind);
+                if d.flags & F_EXTRACTOR != 0 {
+                    inc += d.income;
+                }
+            }
+        }
+        inc
     }
 
     fn publish(&mut self) {
@@ -482,7 +544,7 @@ impl Game {
                 continue;
             }
             let base = n * 16;
-            let s = stats(u.kind);
+            let s = def(u.kind);
             unsafe {
                 SNAP[base] = u.id as f32;
                 SNAP[base + 1] = u.team as f32;
@@ -497,20 +559,26 @@ impl Game {
                 SNAP[base + 10] = if u.moving { 1.0 } else { 0.0 };
                 SNAP[base + 11] = u.flash;
                 SNAP[base + 12] = s.radius;
-                SNAP[base + 13] = if s.air { 1.0 } else { 0.0 };
+                SNAP[base + 13] = if s.flags & F_AIR != 0 { 1.0 } else { 0.0 };
                 SNAP[base + 14] = u.anim;
-                SNAP[base + 15] = if s.attack { (u.cd / s.reload).clamp(0.0, 1.0) } else { 0.0 };
+                SNAP[base + 15] = if s.flags & F_ATTACK != 0 {
+                    (u.cd / s.reload).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
             }
             n += 1;
         }
         self.selected_count = sel;
-        let income0 = 14.0 + self.count_near_ore(0) as f32 * 6.0;
-        let income1 = (11.0 + self.difficulty as f32 * 3.0) + self.count_near_ore(1) as f32 * 6.0;
+        let income0 = self.income(0);
+        let income1 = self.income(1);
         let prog = if self.queue.is_empty() {
             0.0
         } else {
-            (self.queue_progress / stats(self.queue[0]).build_time).clamp(0.0, 1.0)
+            (self.queue_progress / def(self.queue[0]).build_time).clamp(0.0, 1.0)
         };
+        let ext0 = self.count_extractors(0);
+        let ext1 = self.count_extractors(1);
         unsafe {
             STATE[0] = self.credits[0];
             STATE[1] = self.credits[1];
@@ -533,11 +601,10 @@ impl Game {
             STATE[18] = income0;
             STATE[19] = sel as f32;
             STATE[20] = self.queue.first().copied().unwrap_or(255) as f32;
-            STATE[21] = self.count_near_ore(0) as f32;
-            STATE[22] = self.count_near_ore(1) as f32;
+            STATE[21] = ext0 as f32;
+            STATE[22] = ext1 as f32;
             STATE[23] = n as f32;
-            let ore_pos: [(f32, f32); 4] = [(700.0, 700.0), (700.0, 1900.0), (1900.0, 700.0), (1900.0, 1900.0)];
-            for (i, p) in ore_pos.iter().enumerate() {
+            for (i, p) in ORE_POS.iter().enumerate() {
                 ORE[i * 3] = p.0;
                 ORE[i * 3 + 1] = p.1;
                 ORE[i * 3 + 2] = 90.0;
@@ -545,17 +612,11 @@ impl Game {
         }
     }
 
-    fn count_near_ore(&self, team: u8) -> u32 {
-        const ORE_POS: [(f32, f32); 4] = [(700.0, 700.0), (700.0, 1900.0), (1900.0, 700.0), (1900.0, 1900.0)];
+    fn count_extractors(&self, team: u8) -> u32 {
         let mut c = 0;
         for u in self.units.iter() {
-            if u.alive && u.team == team && u.kind == K_HARVESTER {
-                for (ox, oy) in ORE_POS.iter() {
-                    if (ox - u.x).powi(2) + (oy - u.y).powi(2) < 85.0 * 85.0 {
-                        c += 1;
-                        break;
-                    }
-                }
+            if u.alive && u.team == team && def(u.kind).flags & F_EXTRACTOR != 0 {
+                c += 1;
             }
         }
         c
@@ -600,19 +661,19 @@ pub extern "C" fn update(dt: f32) {
         }
         let dt = dt.clamp(0.0, 0.05);
         g.time += dt;
-        let inc0 = 14.0 + g.count_near_ore(0) as f32 * 6.0;
-        let inc1 = 11.0 + g.difficulty as f32 * 3.0 + g.count_near_ore(1) as f32 * 6.0;
+        let inc0 = g.income(0);
+        let inc1 = g.income(1);
         g.credits[0] = (g.credits[0] + inc0 * dt).min(99999.0);
         g.credits[1] = (g.credits[1] + inc1 * dt).min(99999.0);
 
         if !g.queue.is_empty() {
             g.queue_progress += dt;
             let kind = g.queue[0];
-            let s = stats(kind);
+            let s = def(kind);
             if g.queue_progress >= s.build_time {
                 g.queue_progress = 0.0;
                 g.queue.remove(0);
-                g.spawn_at_hq(kind, 0);
+                g.spawn_at_base(kind, 0);
             }
         }
 
@@ -639,7 +700,7 @@ pub extern "C" fn select_at(x: f32, y: f32, add: u32) -> u32 {
             if u.team != 0 || !u.alive {
                 continue;
             }
-            let s = stats(u.kind);
+            let s = def(u.kind);
             let r = s.radius + 16.0;
             let d = (u.x - x).powi(2) + (u.y - y).powi(2);
             if d <= r * r && d < bd {
@@ -703,7 +764,7 @@ pub extern "C" fn command(x: f32, y: f32, attack: u32) -> u32 {
         let g = &mut GAME;
         let mut c = 0;
         for u in g.units.iter_mut() {
-            if u.team == 0 && u.alive && u.selected {
+            if u.team == 0 && u.alive && u.selected && !is_building(u.kind) {
                 u.tx = x;
                 u.ty = y;
                 u.cmd_move = true;
@@ -737,14 +798,17 @@ pub extern "C" fn command_stop() {
 pub extern "C" fn build(kind: u32) -> u32 {
     unsafe {
         let g = &mut GAME;
-        if g.status != 0 || g.queue.len() >= 5 {
+        if g.status != 0 || g.queue.len() >= 8 {
+            return 0;
+        }
+        if kind as usize >= NUM_KINDS {
             return 0;
         }
         let k = kind as u8;
-        if k > K_HARVESTER {
+        let s = def(k);
+        if s.flags & F_BUILDING != 0 || s.flags & F_NAVAL != 0 || s.cost <= 0.0 {
             return 0;
         }
-        let s = stats(k);
         if g.credits[0] < s.cost {
             return 0;
         }
@@ -755,12 +819,63 @@ pub extern "C" fn build(kind: u32) -> u32 {
     }
 }
 
+// Place a building directly on the map (structures are not queued).
+#[no_mangle]
+pub extern "C" fn build_at(kind: u32, x: f32, y: f32) -> u32 {
+    unsafe {
+        let g = &mut GAME;
+        if g.status != 0 || kind as usize >= NUM_KINDS {
+            return 0;
+        }
+        let k = kind as u8;
+        let s = def(k);
+        if s.flags & F_BUILDING == 0 || g.credits[0] < s.cost {
+            return 0;
+        }
+        if x < s.radius + 8.0 || x > WORLD - s.radius - 8.0 || y < s.radius + 8.0 || y > WORLD - s.radius - 8.0 {
+            return 0;
+        }
+        if s.flags & F_EXTRACTOR != 0 {
+            let mut ok = false;
+            for (ox, oy) in ORE_POS.iter() {
+                if (ox - x).powi(2) + (oy - y).powi(2) < 150.0 * 150.0 {
+                    ok = true;
+                    break;
+                }
+            }
+            if !ok {
+                return 0;
+            }
+        }
+        for t in 0..2 {
+            let (hx, hy) = g.hq_pos[t];
+            if (hx - x).powi(2) + (hy - y).powi(2) < (90.0 + s.radius).powi(2) {
+                return 0;
+            }
+        }
+        for u in g.units.iter() {
+            if !u.alive || u.team != 0 {
+                continue;
+            }
+            let ur = def(u.kind).radius;
+            if (u.x - x).powi(2) + (u.y - y).powi(2) < ((s.radius + ur) * 0.8).powi(2) {
+                return 0;
+            }
+        }
+        g.credits[0] -= s.cost;
+        g.spawn(k, 0, x, y);
+        g.effect(8.0, x, y, 0.0, 0.0, 0.0);
+        g.publish();
+        1
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn cancel_build() {
     unsafe {
         let g = &mut GAME;
         if let Some(k) = g.queue.pop() {
-            g.credits[0] += stats(k).cost;
+            g.credits[0] += def(k).cost;
         }
         g.publish();
     }

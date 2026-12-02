@@ -13,18 +13,13 @@
   };
   const SETTINGS_KEY = 'opao.settings.v1';
 
-  const KIND = [
-    { name: '坦克', icon: 'tank', cost: 350, key: '1', scale: 1.9,
-      body: 'units/tank.png', frames: 3, turret: 'tank_turret', dead: 'tank_dead', deadFrames: 1 },
-    { name: '激光坦克', icon: 'laser', cost: 800, key: '2', scale: 1.95,
-      body: 'units/laser_tank.png', frames: 3, turret: 'laser_turret', dead: 'laser_dead', deadFrames: 1 },
-    { name: '猛犸坦克', icon: 'mammoth', cost: 1800, key: '3', scale: 1.85,
-      body: 'units/mammoth_tank.png', frames: 3, turret: 'mammoth_turret', dead: 'mammoth_dead', deadFrames: 1 },
-    { name: '直升机', icon: 'heli', cost: 600, key: '4', scale: 1.7,
-      body: 'units/helicopter.png', frames: 1, turret: null, dead: 'heli_dead', deadFrames: 1 },
-    { name: '采矿车', icon: 'harvester', cost: 300, key: '5', scale: 1.35,
-      body: 'units/extractor.png', frames: 4, turret: null, dead: null, deadFrames: 1 }
-  ];
+  let KIND = [];
+  let CATEGORIES = [];
+  let curCat = 'vehicle';
+  let curPage = 0;
+  let placingKind = null;
+  let hoverWorld = null;
+  let manifestReady = false;
 
   const settings = loadSettings();
   const stage = document.getElementById('stage');
@@ -68,56 +63,63 @@
   }
 
   /* ------------------------------ assets ------------------------------ */
-  const images = {
-    terrain: 'terrain.jpg',
-    minimap: 'terrain_mini.jpg',
-    hq: 'units/hq.png',
-    ore: 'units/ore.png',
-    blades: 'units/helicopter_blades.png',
-    tank: 'units/tank.png',
-    tank_turret: 'units/tank_turret.png',
-    tank_dead: 'units/tank_dead.png',
-    laser: 'units/laser_tank.png',
-    laser_turret: 'units/laser_tank_turret.png',
-    laser_dead: 'units/laser_tank_dead.png',
-    mammoth: 'units/mammoth_tank.png',
-    mammoth_turret: 'units/mammoth_tank_turret.png',
-    mammoth_dead: 'units/mammoth_tank_dead.png',
-    heli: 'units/helicopter.png',
-    heli_dead: 'units/helicopter_dead.png',
-    harvester: 'units/extractor.png'
-  };
-
-  function loadImage(name, file) {
+  function loadImagePath(file) {
+    if (!file || IMG[file]) return Promise.resolve();
     return new Promise((resolve) => {
       const im = new Image();
-      im.onload = () => { IMG[name] = im; resolve(); };
+      im.onload = () => { IMG[file] = im; resolve(); };
       im.onerror = () => { console.warn('image missing', file); resolve(); };
       im.src = ASSET_BASE + file + ASSET_Q;
     });
   }
 
   async function loadAll() {
-    const entries = Object.entries(images);
     const wasmP = fetch(ASSET_BASE + 'rw_engine.wasm' + ASSET_Q).then(r => r.arrayBuffer());
+    const manifestP = fetch(ASSET_BASE + 'units.json' + ASSET_Q).then(r => r.json());
     let done = 0;
-    const total = entries.length + 2;
+    const total = 3;
     const prog = (t) => {
       const pct = Math.round(done / total * 100);
       document.getElementById('loadProg').style.width = pct + '%';
       document.getElementById('loadText').textContent = t + ' ' + pct + '%';
     };
+    prog('正在读取原版单位数据');
+    const manifest = await manifestP;
+    CATEGORIES = manifest.categories || [];
+    KIND = (manifest.kinds || []).map((k, i) => Object.assign({}, k, {
+      key: String(i + 1),
+      icon: k.body,
+      scale: k.imageScale || 1.5,
+      turret: k.turretImg || null,
+      dead: k.dead || null
+    }));
+    manifestReady = true;
+    done++;
     prog('正在装载战场资源');
-    await Promise.all(entries.map(([n, f]) => loadImage(n, f).then(() => { done++; prog('正在装载战场资源'); })));
+    const files = new Set(['terrain.jpg', 'terrain_mini.jpg', 'units/hq.png', 'units/ore.png', 'units/helicopter_blades.png']);
+    for (const k of KIND) {
+      for (const p of [k.body, k.back, k.turretImg, k.dead]) if (p) files.add(p);
+    }
+    const list = [...files];
+    let loaded = 0;
+    await Promise.all(list.map(p => loadImagePath(p).then(() => {
+      loaded++;
+      const sub = Math.round(loaded / list.length * 100);
+      document.getElementById('loadText').textContent = '正在装载战场资源 ' + sub + '%';
+    })));
+    IMG.terrain = IMG['terrain.jpg'];
+    IMG.minimap = IMG['terrain_mini.jpg'];
+    IMG.hq = IMG['units/hq.png'];
+    IMG.ore = IMG['units/ore.png'];
+    done++;
     prog('正在初始化模拟引擎');
     const bytes = await wasmP;
     const { instance } = await WebAssembly.instantiate(bytes, {});
     exp = instance.exports;
     memory = exp.memory;
     done++;
-    prog('正在校准地形数据');
-    done++;
     document.getElementById('loadProg').style.width = '100%';
+    document.getElementById('loadText').textContent = '准备就绪';
   }
 
   /* ------------------------------- audio ------------------------------ */
@@ -345,6 +347,8 @@
     clampCamera();
     for (const id of ['start', 'pause', 'over', 'howto', 'loading']) el(id).classList.add('hidden');
     document.getElementById('hud').classList.remove('hidden');
+    placingKind = null; hoverWorld = null; curPage = 0;
+    buildCards();
     gameState = 'playing';
     lastT = performance.now();
     showToast('战斗开始 · 摧毁敌军指挥中心');
@@ -450,6 +454,7 @@
       if (u.x < vx0 || u.x > vx1 || u.y < vy0 || u.y > vy1) continue;
       drawUnit(u);
     }
+    drawPlacement();
 
     ctx.globalCompositeOperation = 'lighter';
     for (const b of beams) {
@@ -510,20 +515,37 @@
     ctx.fillText(team === PLAYER ? '我方指挥中心' : '敌军指挥中心', x, by - 5);
   }
 
+  function drawSprite(path, x, y, scale, frames, frame, alpha, rotate) {
+    const img = IMG[path];
+    if (!img) return 0;
+    const fw = img.width / Math.max(1, frames);
+    const fh = img.height;
+    ctx.save();
+    ctx.translate(x, y);
+    if (rotate) ctx.rotate(rotate);
+    if (alpha != null) ctx.globalAlpha = alpha;
+    ctx.drawImage(img, frame * fw, 0, fw, fh, -fw * scale / 2, -fh * scale / 2, fw * scale, fh * scale);
+    ctx.restore();
+    return fw * scale;
+  }
+
   function drawUnit(u) {
     const kd = KIND[u.kind];
     if (!kd) return;
     const sc = kd.scale;
-    const img = IMG[kd.icon];
+    const img = IMG[kd.body];
     if (!img) return;
-    const fw = img.width / kd.frames;
+    const frames = Math.max(1, kd.frames || 1);
+    const fw = img.width / frames;
     const fh = img.height;
     const bob = u.air ? Math.sin(performance.now() / 240 + u.id) * 1.6 : 0;
 
     if (settings.shadows) {
       ctx.fillStyle = 'rgba(0,0,0,.32)';
       ctx.beginPath();
-      ctx.ellipse(u.x + 3, u.y + (u.air ? 13 : 5), fw * sc * 0.38, fh * sc * 0.26, 0, 0, Math.PI * 2);
+      const sw = Math.max(fw * sc * 0.38, u.radius * 0.9);
+      const sh = Math.max(fh * sc * 0.24, u.radius * 0.55);
+      ctx.ellipse(u.x + 3, u.y + (u.air ? 13 : 5), sw, sh, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -539,7 +561,11 @@
     }
 
     let frame = 0;
-    if (u.moving && kd.frames > 1) frame = Math.floor(u.anim * 10) % kd.frames;
+    if (kd.isBuilding && frames > 1) frame = Math.floor(performance.now() / 240 + u.id) % frames;
+    else if (u.moving && frames > 1) frame = Math.floor(u.anim * 10) % frames;
+
+    if (kd.back) drawSprite(kd.back, u.x, u.y + bob, sc, frames, 0, null, 0);
+
     ctx.save();
     ctx.translate(u.x, u.y + bob);
     ctx.rotate(u.angle);
@@ -550,28 +576,30 @@
 
     if (kd.turret && IMG[kd.turret]) {
       const tim = IMG[kd.turret];
+      const ts = kd.turretScale || sc;
       ctx.save();
       ctx.translate(u.x, u.y + bob);
       ctx.rotate(u.turret);
       if (u.flash > 0) ctx.filter = 'brightness(1.9)';
-      ctx.drawImage(tim, -tim.width * sc / 2, -tim.height * sc * 0.68, tim.width * sc, tim.height * sc);
+      ctx.drawImage(tim, -tim.width * ts / 2, -tim.height * ts * 0.72, tim.width * ts, tim.height * ts);
       ctx.filter = 'none';
       ctx.restore();
     }
 
-    if (u.kind === 3 && IMG.blades) {
+    if (u.kind === 3 && IMG['units/helicopter_blades.png']) {
+      const bl = IMG['units/helicopter_blades.png'];
       ctx.save();
       ctx.translate(u.x, u.y + bob);
       ctx.rotate(performance.now() / 30);
       ctx.globalAlpha = 0.55;
-      ctx.drawImage(IMG.blades, -IMG.blades.width * sc / 2, -IMG.blades.height * sc / 2, IMG.blades.width * sc, IMG.blades.height * sc);
+      ctx.drawImage(bl, -bl.width * sc / 2, -bl.height * sc / 2, bl.width * sc, bl.height * sc);
       ctx.globalAlpha = 1;
       ctx.restore();
     }
 
     if ((settings.hpBars || u.selected) && u.hp < u.maxHp) {
-      const bw = Math.max(22, u.radius * 2), bh = 3.4;
-      const bx = u.x - bw / 2, by = u.y - u.radius - 14;
+      const bw = Math.max(22, u.radius * 2), bh = kd.isBuilding ? 5 : 3.4;
+      const bx = u.x - bw / 2, by = u.y - u.radius - (kd.isBuilding ? 22 : 14);
       ctx.fillStyle = 'rgba(0,0,0,.62)';
       ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       const ratio = Math.max(0, u.hp / u.maxHp);
@@ -579,12 +607,35 @@
       ctx.fillRect(bx, by, bw * ratio, bh);
     }
 
-    if (u.kind === 4) {
+    if (kd.harvester) {
       const near = ore.some(o => (o.x - u.x) ** 2 + (o.y - u.y) ** 2 < 90 * 90);
       if (near && Math.random() < 0.15) {
         parts.push({ x: u.x + (Math.random() - 0.5) * 24, y: u.y - 20, vx: 0, vy: -26, life: 0.5, max: 0.5, size: 2, color: '#ffd97a', glow: true });
       }
     }
+  }
+
+  function drawPlacement() {
+    if (placingKind == null || !hoverWorld) return;
+    const kd = KIND[placingKind];
+    if (!kd || !IMG[kd.body]) return;
+    const img = IMG[kd.body];
+    const frames = Math.max(1, kd.frames || 1);
+    const fw = img.width / frames;
+    const sc = kd.scale;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = state[0] < kd.cost ? 'rgba(255,90,70,.9)' : 'rgba(120,220,140,.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(hoverWorld.x, hoverWorld.y, kd.radius, kd.radius * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
+    if (kd.range) {
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(255,230,150,.45)';
+      ctx.beginPath(); ctx.arc(hoverWorld.x, hoverWorld.y, kd.range, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.drawImage(img, 0, 0, fw, img.height, hoverWorld.x - fw * sc / 2, hoverWorld.y - img.height * sc / 2, fw * sc, img.height * sc);
+    ctx.restore();
   }
 
   function drawMarquee() {
@@ -631,36 +682,84 @@
 
   /* -------------------------------- HUD -------------------------------- */
   const el = id => document.getElementById(id);
-  let cardsBuilt = false;
+
+  function visibleKinds() {
+    return KIND.map((k, i) => ({ k, i })).filter(x => x.k.cat === curCat && !x.k.naval);
+  }
 
   function buildCards() {
-    if (cardsBuilt) return;
-    cardsBuilt = true;
+    if (!manifestReady) return;
+    const tabs = el('buildTabs');
+    tabs.innerHTML = '';
+    for (const c of CATEGORIES) {
+      const b = document.createElement('button');
+      b.className = 'btab' + (c.id === curCat ? ' on' : '');
+      b.textContent = c.name;
+      b.addEventListener('click', () => {
+        curCat = c.id; curPage = 0; placingKind = null; buildCards();
+      });
+      tabs.appendChild(b);
+    }
     const wrap = el('cards');
     wrap.innerHTML = '';
-    KIND.forEach((k, i) => {
+    const list = visibleKinds();
+    const PAGE = 10;
+    const pages = Math.max(1, Math.ceil(list.length / PAGE));
+    curPage = Math.min(curPage, pages - 1);
+    const slice = list.slice(curPage * PAGE, curPage * PAGE + PAGE);
+    if (pages > 1) {
+      const nav = document.createElement('div');
+      nav.className = 'pager';
+      nav.innerHTML = `<button class="pgbtn" data-d="-1">‹</button><span>${curPage + 1}/${pages}</span><button class="pgbtn" data-d="1">›</button>`;
+      nav.querySelectorAll('.pgbtn').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        curPage = (curPage + Number(b.dataset.d) + pages) % pages;
+        buildCards();
+      }));
+      wrap.appendChild(nav);
+    }
+    slice.forEach(({ k, i }, n) => {
       const d = document.createElement('div');
-      d.className = 'card';
+      d.className = 'card' + (k.isBuilding ? ' bld' : '') + (placingKind === i ? ' placing' : '');
       d.dataset.kind = i;
-      d.innerHTML = `<span class="hot">${k.key}</span>
-        <div class="thumb"><img src="${ASSET_BASE}icons/${k.icon}.png${ASSET_Q}" alt=""></div>
+      d.dataset.cost = k.cost;
+      const thumb = ASSET_BASE + k.body + ASSET_Q;
+      d.innerHTML = `<span class="hot">${n + 1}</span>
+        ${k.isBuilding ? '<span class="bldtag">建筑</span>' : ''}
+        <div class="thumb"><img src="${thumb}" alt=""></div>
         <div class="nm">${k.name}</div><div class="cost">$${k.cost}</div>`;
       d.addEventListener('click', () => tryBuild(i));
       wrap.appendChild(d);
     });
+    updateHud();
   }
 
   function tryBuild(kind) {
     if (gameState !== 'playing') return;
+    const k = KIND[kind];
+    if (!k) return;
+    if (k.isBuilding) {
+      placingKind = (placingKind === kind) ? null : kind;
+      sfx('ui');
+      showToast(placingKind === null ? '已取消放置' : '点击地图放置「' + k.name + '」');
+      buildCards();
+      return;
+    }
+    placingKind = null;
     const ok = exp.build(kind);
     if (ok) {
       sfx('ui');
-      showToast('已加入生产队列：' + KIND[kind].name);
+      showToast('已加入生产队列：' + k.name);
+    } else if (state[0] < k.cost) {
+      showToast('资金不足');
+    } else if (k.naval) {
+      showToast('该单位需要水域');
     } else {
-      showToast(state[0] < KIND[kind].cost ? '资金不足' : '生产队列已满');
+      showToast('生产队列已满');
     }
     readState();
     updateHud();
+    buildCards();
   }
 
   function updateHud() {
@@ -675,8 +774,9 @@
     el('queueInfo').textContent = q ? ('生产中 ' + Math.round(state[14] * 100) + '% · 队列 ' + q) : '空闲';
     el('queueProg').style.width = (q ? state[14] * 100 : 0) + '%';
     document.querySelectorAll('.card').forEach(c => {
-      const k = Number(c.dataset.kind);
-      c.classList.toggle('disabled', state[0] < KIND[k].cost || q >= 5);
+      const k = KIND[Number(c.dataset.kind)];
+      if (!k) return;
+      c.classList.toggle('disabled', !k.isBuilding && (state[0] < k.cost || q >= 8));
     });
   }
 
@@ -712,6 +812,7 @@
       const p = pointers.get(e.pointerId);
       if (!p) return;
       p.x = e.clientX; p.y = e.clientY;
+      if (placingKind != null) hoverWorld = screenToWorld(e.clientX, e.clientY);
 
       if (pinch && pointers.size >= 2) {
         const pts = [...pointers.values()];
@@ -808,9 +909,18 @@
         else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') cam.x += step;
         else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') cam.y -= step;
         else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') cam.y += step;
-        else if (e.key === 'Escape') { togglePause(); return; }
+        else if (e.key === 'Escape') {
+          if (placingKind != null) { placingKind = null; hoverWorld = null; buildCards(); }
+          else togglePause();
+          return;
+        }
         else if (e.key === ' ') { centerBase(); e.preventDefault(); return; }
-        else if (e.key >= '1' && e.key <= '5') { tryBuild(Number(e.key) - 1); return; }
+        else if (/^[1-9]$/.test(e.key)) {
+          const v = visibleKinds();
+          const item = v[Number(e.key) - 1];
+          if (item) tryBuild(item.i);
+          return;
+        }
         clampCamera();
       } else if (e.key === 'Escape' && gameState === 'paused') {
         togglePause();
@@ -830,6 +940,22 @@
 
   function handleTap(sx, sy) {
     const p = screenToWorld(sx, sy);
+    if (placingKind != null) {
+      const kd = KIND[placingKind];
+      const ok = exp.build_at(placingKind, p.x, p.y);
+      if (ok) {
+        sfx('ui');
+        showToast('已建造：' + kd.name);
+        placingKind = null;
+        hoverWorld = null;
+      } else {
+        showToast(state[0] < kd.cost ? '资金不足' : (kd.generator > 0 ? '资源抽取器必须靠近矿点' : '此处无法建造'));
+      }
+      readState();
+      updateHud();
+      buildCards();
+      return;
+    }
     const hit = findUnitAt(p.x, p.y);
     const sel = state[19] | 0;
     if (hit && hit.team === PLAYER) {
@@ -948,6 +1074,7 @@
     try {
       await loadAll();
       readState();
+      buildCards();
       el('loading').classList.add('hidden');
       el('start').classList.remove('hidden');
       el('hud').classList.add('hidden');
