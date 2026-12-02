@@ -6,124 +6,120 @@
 <meta name="theme-color" content="#212121">
 <title>Opao Games Portal</title>
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="assets/css/portal.css?v=5">
+<link rel="stylesheet" href="assets/css/portal.css?v=6">
 </head>
 <body>
+<div class="shell">
 
 <header class="appbar">
-  <div class="inner">
-    <a class="brand" href="../">
-      <img src="assets/img/logo.png" alt="logo">
-      <span>Opao Games Portal</span>
-    </a>
-    <nav>
-      <a href="./">游戏库</a>
-      <a href="#about">说明</a>
-    </nav>
-    <div class="right">
-      <a class="btn text" href="#feedback">反馈</a>
-      <a class="btn contained" href="rusted-warfare/">开始游戏</a>
-    </div>
-  </div>
+  <button class="menuBtn" id="menuBtn" aria-label="menu">
+    <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z"/></svg>
+  </button>
+  <a class="brand" href="./">
+    <img src="assets/img/logo.png" alt="">
+    <span>Opao Games Portal</span>
+  </a>
+  <div class="spacer"></div>
+  <a class="abtn" href="#feedback" title="反馈">
+    <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    <span>反馈</span>
+  </a>
 </header>
 
 <div class="page">
-
-  <!-- 左侧游戏列表 -->
   <aside class="sidebar">
-    <a class="homeItem" href="./">
-      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-      主页
-    </a>
-    <a class="gitem active" href="rusted-warfare/">
-      <img src="assets/img/rw-thumb.jpg" alt="铁锈战争">
-      <span class="nm">铁锈战争</span>
-      <span class="dot"></span>
-    </a>
-    <div class="gitem">
-      <div class="ph">SOON</div>
-      <span class="nm">更多移植作品</span>
-    </div>
+    <ul class="list">
+      <li>
+        <a class="gitem selected" href="./">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></span>
+          <span class="txt"><span class="nm">主页</span></span>
+        </a>
+      </li>
+      <li>
+        <a class="gitem" href="rusted-warfare/">
+          <span class="ico"><img src="assets/img/rw-thumb.jpg" alt="铁锈战争"></span>
+          <span class="txt"><span class="nm">铁锈战争</span></span>
+        </a>
+      </li>
+      <li>
+        <div class="gitem disabled">
+          <span class="ico"><span class="ph">SOON</span></span>
+          <span class="txt"><span class="nm">更多移植作品</span><span class="sub">未就绪</span></span>
+        </div>
+      </li>
+    </ul>
   </aside>
 
-  <!-- 右侧内容 -->
   <main class="main">
-    <div class="welcomeTop">
-      <div style="flex:1;min-width:0">
+    <div class="mainInner">
+
+      <div class="welcomeHead">
+        <img src="assets/img/logo.png" alt="">
         <h1>欢迎来到 Opao Games Portal</h1>
-        <p>
-          本站部署了可以在浏览器中直接运行的移植游戏，打开网页即可游玩，无需下载客户端。
-          游戏以 WebAssembly 在本地运行，不依赖服务器；电脑和手机触屏都可以操作，
-          进入游戏前可以在详情页调整画面、声音与难度。
-        </p>
-        <p>
-          目前上线的是《铁锈战争》移植版，后续会继续加入新的作品。加载走浏览器缓存，
-          首次进入约需下载 3.9 MB 资源。
-        </p>
       </div>
-      <img class="mascot" src="assets/img/rw-cover.jpg" alt="铁锈战争">
-    </div>
 
-    <hr class="sep">
-    <h2 class="sectionTitle">内容提示</h2>
-    <p class="body">本站游戏素材均来自原版作品，版权归原厂商所有，仅作学习交流用途；喜欢请支持正版。</p>
+      <div class="welcomeRow">
+        <div class="welcomeText">
+          <p>本网站部署了一些在线游戏，您可以完全在线游玩，不需要在设备上下载任何程序，游戏运行在浏览器前端编译的 WebAssembly 模块中。</p>
+          <p>游戏资源首次进入需要下载，之后走浏览器缓存；电脑与手机触屏均可操作，进入游戏前可以在详情页调整画面、声音与难度。</p>
+        </div>
+        <img class="mascot" src="assets/img/rw-cover.jpg" alt="">
+      </div>
 
-    <hr class="sep">
-    <h2 class="sectionTitle">存档</h2>
-    <p class="body">游戏设置与本地数据保存在当前浏览器中，可在游戏详情页的“存档”标签导出或导入 JSON 文件。云存档同步仍在规划中。</p>
+      <div class="sections">
+        <section class="sec">
+          <h2>内容提示</h2>
+          <div class="divider"></div>
+          <p>本站提供的游戏素材均来自原版作品，版权归原厂商所有，仅作学习交流用途；喜欢请支持正版。</p>
+        </section>
 
-    <hr class="sep">
-    <h2 class="sectionTitle" id="feedback">反馈</h2>
-    <p class="body">发现 BUG、遇到兼容问题，或想推荐移植的游戏，欢迎联系站长：<a href="mailto:opao@opao.today">opao@opao.today</a>。</p>
+        <section class="sec">
+          <h2>存档</h2>
+          <div class="divider"></div>
+          <p>游戏设置与本地数据保存在当前浏览器中，可在游戏详情页的“存档”页导出或导入 JSON 文件。</p>
+        </section>
 
-    <div class="gridTitle" id="about">
-      <h2>游戏库</h2><small>LIBRARY</small>
-    </div>
-    <div class="grid">
-      <article class="card">
-        <a class="cover" href="rusted-warfare/">
-          <img src="assets/img/rw-thumb.jpg" alt="铁锈战争">
-          <span class="flag">可游玩 · WASM</span>
-        </a>
-        <div class="body2">
-          <div class="title">铁锈战争</div>
-          <div class="sub">RUSTED WARFARE · 1.15</div>
-          <div class="desc">像素风即时战略。采矿、组建部队、推进战线，摧毁敌军指挥中心。原版素材与原版风格界面。</div>
-          <div class="foot">
-            <span class="size">≈ 3.9 MB · 触屏可玩</span>
-            <a class="btn contained small" href="rusted-warfare/">开始游戏</a>
+        <section class="sec" id="feedback">
+          <h2>反馈</h2>
+          <div class="divider"></div>
+          <p>如果您有任何建议或问题，欢迎随时联系我。本站的游戏相比原版可能存在一些 BUG，发现后也请告诉我。</p>
+          <div class="contact">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="m12 5.69 5 4.5V18h-2v-6H9v6H7v-7.81zM12 3 2 12h3v8h6v-6h2v6h6v-8h3z"/></svg></span>
+            <span class="lb">作者主页</span>
+            <span class="vl"><a href="https://opao.today" target="_blank" rel="noopener">opao.today</a></span>
           </div>
-        </div>
-      </article>
+          <div class="contact">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg></span>
+            <span class="lb">邮箱</span>
+            <span class="vl"><a href="mailto:opao@opao.today">opao@opao.today</a></span>
+          </div>
+        </section>
 
-      <article class="card soon">
-        <div class="cover"><span>筹备中</span></div>
-        <div class="body2">
-          <div class="title">更多移植作品</div>
-          <div class="sub">COMING SOON</div>
-          <div class="desc">游戏库会持续加入新的浏览器移植作品，全部即点即玩，并适配触屏。</div>
-          <div class="foot"><span class="size">—</span><span class="btn outlined small">敬请期待</span></div>
-        </div>
-      </article>
+        <section class="sec mobileGames">
+          <h2>游戏</h2>
+          <div class="divider"></div>
+          <div class="gameGrid">
+            <a class="mcard" href="rusted-warfare/">
+              <img class="mcover" src="assets/img/rw-thumb.jpg" alt="铁锈战争">
+              <div class="mbody">
+                <div class="mtitle">铁锈战争</div>
+                <div class="msub">RUSTED WARFARE · 1.15</div>
+              </div>
+            </a>
+          </div>
+        </section>
+      </div>
 
-      <article class="card soon">
-        <div class="cover"><span>筹备中</span></div>
-        <div class="body2">
-          <div class="title">经典游戏移植</div>
-          <div class="sub">COMING SOON</div>
-          <div class="desc">有想在浏览器里玩到的经典游戏？欢迎反馈，我们会评估移植与触屏适配。</div>
-          <div class="foot"><span class="size">—</span><span class="btn outlined small">敬请期待</span></div>
-        </div>
-      </article>
     </div>
-
-    <footer class="foot">
-      <span>Opao Games · 前端 WASM 游戏库</span>
-      <span>游戏素材版权归原厂商所有 · 仅供学习交流 · 请支持正版</span>
-    </footer>
   </main>
 </div>
 
-<script src="assets/js/portal.js?v=5"></script>
+<div class="backdrop" id="backdrop"></div>
+<div class="drawer" id="drawer">
+  <div class="drawerPad">Opao Games Portal</div>
+</div>
+
+</div>
+<script src="assets/js/portal.js?v=6"></script>
 </body>
 </html>

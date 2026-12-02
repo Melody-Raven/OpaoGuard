@@ -27,7 +27,7 @@
   }
 
   function initTabs() {
-    const tabs = document.querySelectorAll('.tabs button[data-tab]');
+    const tabs = document.querySelectorAll('.sideTabs button[data-tab]');
     if (!tabs.length) return;
     tabs.forEach(btn => btn.addEventListener('click', () => {
       tabs.forEach(b => b.classList.remove('active'));
@@ -35,8 +35,26 @@
       btn.classList.add('active');
       const pane = document.getElementById(btn.dataset.tab);
       if (pane) pane.classList.add('active');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const main = document.querySelector('.main');
+      if (main) main.scrollTo({ top: 0, behavior: 'smooth' });
     }));
+  }
+
+  function initDrawer() {
+    const btn = document.getElementById('menuBtn');
+    const drawer = document.getElementById('drawer');
+    const backdrop = document.getElementById('backdrop');
+    const sidebar = document.querySelector('.sidebar');
+    if (!btn || !drawer || !sidebar) return;
+    // 复用侧栏内容
+    drawer.appendChild(sidebar.querySelector('.list').cloneNode(true));
+    const close = () => { drawer.classList.remove('open'); backdrop.classList.remove('show'); };
+    btn.addEventListener('click', () => {
+      drawer.classList.add('open');
+      backdrop.classList.add('show');
+    });
+    backdrop.addEventListener('click', close);
+    drawer.addEventListener('click', e => { if (e.target.closest('a')) close(); });
   }
 
   function initSettings() {
@@ -183,6 +201,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     initTabs();
+    initDrawer();
     initSettings();
     initCache();
     initSave();
