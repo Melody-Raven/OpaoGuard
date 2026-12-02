@@ -8,7 +8,8 @@
   const HQ_MAX = 3500;
   const DEFAULT_SETTINGS = {
     music: 30, sfx: 70, quality: 'high', shadows: true, hpBars: true,
-    difficulty: 1, showFps: false, touchSide: 'right'
+    difficulty: 1, showFps: false, touchSide: 'right',
+    musicOn: true, sfxOn: true, dragSelect: true, preloadMusic: true, fx: true
   };
   const SETTINGS_KEY = 'opao.settings.v1';
 
@@ -35,7 +36,7 @@
   const mmctx = minimap.getContext('2d');
 
   const ASSET_BASE = '../assets/game/';
-  const ASSET_Q = '?v=4';
+  const ASSET_Q = '?v=5';
   const IMG = {};
   const cam = { x: WORLD / 2, y: WORLD / 2, zoom: 1 };
   const pointers = new Map();
@@ -131,10 +132,10 @@
     if (!musicEl) {
       musicEl = new Audio(ASSET_BASE + 'music/battle.ogg');
       musicEl.loop = true;
-      musicEl.preload = 'auto';
+      musicEl.preload = settings.preloadMusic === false ? 'none' : 'auto';
     }
-    musicEl.volume = muted ? 0 : (settings.music / 100) * 0.55;
-    if (!muted) {
+    musicEl.volume = (muted || settings.musicOn === false) ? 0 : (settings.music / 100) * 0.55;
+    if (!muted && settings.musicOn !== false) {
       const p = musicEl.play();
       if (p && p.catch) p.catch(() => {});
     }
@@ -142,13 +143,13 @@
 
   function setMuted(m) {
     muted = m;
-    if (musicEl) musicEl.volume = m ? 0 : (settings.music / 100) * 0.55;
+    if (musicEl) musicEl.volume = (m || settings.musicOn === false) ? 0 : (settings.music / 100) * 0.55;
     if (!m) initAudio();
     document.getElementById('soundIco').textContent = m ? '✕' : '♪';
   }
 
   function sfx(kind) {
-    if (!actx || muted || settings.sfx <= 0) return;
+    if (!actx || muted || settings.sfxOn === false || settings.sfx <= 0) return;
     const now = actx.currentTime;
     if (sfxBudget > 10) return;
     sfxBudget++;
@@ -291,6 +292,7 @@
   }
 
   function explode(x, y, count, color) {
+    if (settings.fx === false) return;
     if (settings.quality === 'low') count = Math.ceil(count * 0.45);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -689,6 +691,8 @@
       pointers.set(e.pointerId, p);
       if (pointers.size === 1) {
         if (e.button === 2) {
+          drag = { mode: 'pan', x: p.x, y: p.y, camx: cam.x, camy: cam.y };
+        } else if (settings.dragSelect === false) {
           drag = { mode: 'pan', x: p.x, y: p.y, camx: cam.x, camy: cam.y };
         } else {
           drag = { mode: 'maybe', x: p.x, y: p.y, cx: p.x, cy: p.y, id: e.pointerId };

@@ -1,10 +1,11 @@
-/* Opao Games — shared portal logic: settings, tabs, cache, save data */
+/* Opao Games — portal settings/tabs/cache/save */
 (() => {
   'use strict';
   const KEY = 'opao.settings.v1';
   const DEFAULTS = {
     music: 30, sfx: 70, quality: 'high', shadows: true, hpBars: true,
-    difficulty: 1, showFps: false, touchSide: 'right'
+    difficulty: 1, showFps: false, touchSide: 'right',
+    musicOn: true, sfxOn: true, dragSelect: true, preloadMusic: true, subtitle: true, fx: true
   };
 
   function load() {
@@ -14,14 +15,11 @@
   function save(s) {
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
   }
+
   let toastTimer = null;
   function toast(msg) {
     let el = document.querySelector('.toastbar');
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'toastbar';
-      document.body.appendChild(el);
-    }
+    if (!el) { el = document.createElement('div'); el.className = 'toastbar'; document.body.appendChild(el); }
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
@@ -29,7 +27,7 @@
   }
 
   function initTabs() {
-    const tabs = document.querySelectorAll('.tabs button');
+    const tabs = document.querySelectorAll('.tabs button[data-tab]');
     if (!tabs.length) return;
     tabs.forEach(btn => btn.addEventListener('click', () => {
       tabs.forEach(b => b.classList.remove('active'));
@@ -37,6 +35,7 @@
       btn.classList.add('active');
       const pane = document.getElementById(btn.dataset.tab);
       if (pane) pane.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }));
   }
 
@@ -45,11 +44,22 @@
     if (!$('set-difficulty')) return;
     const s = load();
 
-    const difficulty = $('set-difficulty'), quality = $('set-quality');
+    const difficulty = $('set-difficulty');
+    const quality = $('set-quality');
+    const qualityGroup = $('qualityGroup');
     const shadows = $('set-shadows'), hpBars = $('set-hpbars'), fps = $('set-fps');
     const music = $('set-music'), sfxV = $('set-sfx');
+    const musicOn = $('set-musicon'), sfxOn = $('set-sfxon');
+    const dragSelect = $('set-dragselect'), preload = $('set-preload');
+    const lang = $('set-lang'), subtitle = $('set-subtitle'), fx = $('set-fx');
     const musicVal = $('musicVal'), sfxVal = $('sfxVal');
 
+    function paintQuality() {
+      if (!qualityGroup) return;
+      qualityGroup.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('on', b.dataset.q === s.quality);
+      });
+    }
     function paint() {
       difficulty.value = String(s.difficulty);
       quality.value = s.quality;
@@ -60,8 +70,15 @@
       sfxV.value = s.sfx;
       musicVal.textContent = s.music + '%';
       sfxVal.textContent = s.sfx + '%';
+      if (musicOn) musicOn.checked = s.musicOn !== false;
+      if (sfxOn) sfxOn.checked = s.sfxOn !== false;
+      if (dragSelect) dragSelect.checked = s.dragSelect !== false;
+      if (preload) preload.checked = s.preloadMusic === false; // “减少预读”= 不预加载
+      if (subtitle) subtitle.value = s.subtitle === false ? '0' : '1';
+      if (fx) fx.value = s.fx === false ? 'close' : 'open';
+      paintQuality();
     }
-    function commit() {
+    function commit(silent) {
       s.difficulty = Number(difficulty.value) | 0;
       s.quality = quality.value;
       s.shadows = shadows.checked;
@@ -69,12 +86,29 @@
       s.showFps = fps.checked;
       s.music = Number(music.value) | 0;
       s.sfx = Number(sfxV.value) | 0;
+      if (musicOn) s.musicOn = musicOn.checked;
+      if (sfxOn) s.sfxOn = sfxOn.checked;
+      if (dragSelect) s.dragSelect = dragSelect.checked;
+      if (preload) s.preloadMusic = !preload.checked;
+      if (subtitle) s.subtitle = subtitle.value === '1';
+      if (fx) s.fx = fx.value === 'open';
       save(s);
       paint();
-      toast('设置已保存，下次进入游戏生效');
+      if (!silent) toast('设置已保存，下次进入游戏生效');
     }
 
-    [difficulty, quality, shadows, hpBars, fps].forEach(el => el.addEventListener('change', commit));
+    [difficulty, shadows, hpBars, fps, musicOn, sfxOn, dragSelect, preload, subtitle, fx]
+      .filter(Boolean).forEach(el => el.addEventListener('change', () => commit()));
+    quality.addEventListener('change', () => commit());
+    if (qualityGroup) {
+      qualityGroup.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        quality.value = b.dataset.q;
+        s.quality = b.dataset.q;
+        save(s);
+        paintQuality();
+        toast('画质已设置为：' + b.textContent.trim());
+      }));
+    }
     music.addEventListener('input', () => {
       musicVal.textContent = music.value + '%';
       s.music = Number(music.value) | 0; save(s);
@@ -86,26 +120,26 @@
     music.addEventListener('change', () => toast('音乐音量已保存'));
     sfxV.addEventListener('change', () => toast('音效音量已保存'));
 
-    $('btnSaveSet')?.addEventListener('click', commit);
+    $('btnSaveSet')?.addEventListener('click', () => commit());
     $('btnResetSet')?.addEventListener('click', () => {
-      Object.assign(s, DEFAULTS);
-      save(s); paint(); toast('已恢复默认设置');
+      Object.assign(s, DEFAULTS); save(s); paint(); toast('已恢复默认设置');
     });
     paint();
   }
 
   function initCache() {
     const btn = document.getElementById('btnClearCache');
-    if (!btn) return;
-    btn.addEventListener('click', async () => {
-      try {
-        if (window.caches) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.delete(k)));
-        }
-        toast('本地缓存已清除');
-      } catch (e) { toast('清除失败，请刷新页面'); }
-    });
+    if (btn) {
+      btn.addEventListener('click', async () => {
+        try {
+          if (window.caches) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          toast('本地缓存已清除');
+        } catch (e) { toast('清除失败，请刷新页面'); }
+      });
+    }
     const est = document.getElementById('cacheSize');
     if (est && navigator.storage && navigator.storage.estimate) {
       navigator.storage.estimate().then(({ usage }) => {
@@ -119,8 +153,7 @@
     const importInput = document.getElementById('importFile');
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
-        const s = load();
-        const blob = new Blob([JSON.stringify({ game: 'rusted-warfare', settings: s, ts: Date.now() }, null, 2)],
+        const blob = new Blob([JSON.stringify({ game: 'rusted-warfare', settings: load(), ts: Date.now() }, null, 2)],
           { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
@@ -138,8 +171,7 @@
         r.onload = () => {
           try {
             const data = JSON.parse(r.result);
-            const s = Object.assign(load(), data.settings || {});
-            save(s);
+            save(Object.assign(load(), data.settings || {}));
             toast('存档已导入，刷新后生效');
             setTimeout(() => location.reload(), 700);
           } catch (e) { toast('文件格式不正确'); }
@@ -149,20 +181,11 @@
     }
   }
 
-  function initButtons() {
-    document.querySelectorAll('[data-toast]').forEach(el => {
-      el.addEventListener('click', (e) => {
-        if (el.dataset.toast) { e.preventDefault(); toast(el.dataset.toast); }
-      });
-    });
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
     initTabs();
     initSettings();
     initCache();
     initSave();
-    initButtons();
   });
 
   window.OpaoGames = { load, save, toast, DEFAULTS };
