@@ -102,7 +102,7 @@ static mut GAME: Game = Game {
 
 static mut SNAP: [f32; MAX_UNITS * 16] = [0.0; MAX_UNITS * 16];
 static mut STATE: [f32; 24] = [0.0; 24];
-static mut ORE: [f32; 12] = [0.0; 12];
+static mut ORE: [f32; 36] = [0.0; 36];
 
 fn rand_f(g: &mut Game) -> f32 {
     g.rng ^= g.rng << 13;
@@ -162,7 +162,12 @@ impl Game {
     fn nearest_ore(&self, x: f32, y: f32) -> (f32, f32) {
         let mut best = (0.0f32, 0.0f32);
         let mut bd = f32::MAX;
-        const ORE_POS: [(f32, f32); 4] = [(700.0, 700.0), (700.0, 1900.0), (1900.0, 700.0), (1900.0, 1900.0)];
+        const ORE_POS: [(f32, f32); 12] = [
+            (410.0, 130.0), (2190.0, 130.0), (1290.0, 490.0),
+            (1050.0, 750.0), (1550.0, 750.0), (330.0, 1110.0), (2270.0, 1110.0),
+            (1210.0, 1290.0), (1390.0, 1290.0), (330.0, 1490.0), (2270.0, 1490.0),
+            (1310.0, 2110.0),
+        ];
         for (ox, oy) in ORE_POS.iter() {
             let d = (ox - x) * (ox - x) + (oy - y) * (oy - y);
             if d < bd {
@@ -536,7 +541,12 @@ impl Game {
             STATE[21] = self.count_near_ore(0) as f32;
             STATE[22] = self.count_near_ore(1) as f32;
             STATE[23] = n as f32;
-            let ore_pos: [(f32, f32); 4] = [(700.0, 700.0), (700.0, 1900.0), (1900.0, 700.0), (1900.0, 1900.0)];
+            let ore_pos: [(f32, f32); 12] = [
+                (410.0, 130.0), (2190.0, 130.0), (1290.0, 490.0),
+                (1050.0, 750.0), (1550.0, 750.0), (330.0, 1110.0), (2270.0, 1110.0),
+                (1210.0, 1290.0), (1390.0, 1290.0), (330.0, 1490.0), (2270.0, 1490.0),
+                (1310.0, 2110.0),
+            ];
             for (i, p) in ore_pos.iter().enumerate() {
                 ORE[i * 3] = p.0;
                 ORE[i * 3 + 1] = p.1;
@@ -546,7 +556,12 @@ impl Game {
     }
 
     fn count_near_ore(&self, team: u8) -> u32 {
-        const ORE_POS: [(f32, f32); 4] = [(700.0, 700.0), (700.0, 1900.0), (1900.0, 700.0), (1900.0, 1900.0)];
+        const ORE_POS: [(f32, f32); 12] = [
+            (410.0, 130.0), (2190.0, 130.0), (1290.0, 490.0),
+            (1050.0, 750.0), (1550.0, 750.0), (330.0, 1110.0), (2270.0, 1110.0),
+            (1210.0, 1290.0), (1390.0, 1290.0), (330.0, 1490.0), (2270.0, 1490.0),
+            (1310.0, 2110.0),
+        ];
         let mut c = 0;
         for u in self.units.iter() {
             if u.alive && u.team == team && u.kind == K_HARVESTER {
@@ -582,10 +597,10 @@ pub extern "C" fn init(seed: u32, difficulty: u32) {
         g.ai_wave_timer = 40.0 - g.difficulty as f32 * 8.0;
         g.spawn(K_TANK, 0, 330.0, 1180.0);
         g.spawn(K_TANK, 0, 330.0, 1360.0);
-        g.spawn(K_HARVESTER, 0, 380.0, 1270.0);
+        g.spawn(K_HARVESTER, 0, 380.0, 1290.0);
         g.spawn(K_TANK, 1, 2270.0, 1180.0);
         g.spawn(K_TANK, 1, 2270.0, 1360.0);
-        g.spawn(K_HARVESTER, 1, 2220.0, 1270.0);
+        g.spawn(K_HARVESTER, 1, 2220.0, 1290.0);
         g.publish();
     }
 }
