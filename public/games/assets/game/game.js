@@ -341,7 +341,7 @@
     cam.x = 620; cam.y = 1290;
     cam.zoom = clampZoom(Math.min(viewW, viewH) / 820);
     clampCamera();
-    document.getElementById('over').classList.add('hidden');
+    for (const id of ['start', 'pause', 'over', 'howto', 'loading']) el(id).classList.add('hidden');
     document.getElementById('hud').classList.remove('hidden');
     gameState = 'playing';
     lastT = performance.now();
@@ -946,6 +946,7 @@
       readState();
       el('loading').classList.add('hidden');
       el('start').classList.remove('hidden');
+      el('hud').classList.add('hidden');
       gameState = 'start';
       requestAnimationFrame((t) => { lastT = t; frame(t); });
     } catch (e) {
@@ -953,6 +954,9 @@
       el('loadText').textContent = '资源加载失败：' + (e && e.message ? e.message : e);
     }
   }
+
+  // bfcache 恢复会导致状态错乱，直接刷新
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 
   boot();
 })();
