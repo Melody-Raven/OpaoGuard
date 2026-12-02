@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+<style>html,body{margin:0;height:100%;background:#111;color:#ddd;font:12px monospace}#display{width:800px;height:600px;background:#000}#log{position:fixed;right:0;top:0;width:700px;height:100%;overflow:auto;background:#000;white-space:pre-wrap}</style></head>
+<body><button id="start">GO</button><div id="display"></div><div id="log"></div><script>
+const log=document.getElementById('log'); for(const k of ['log','warn','error']){const o=console[k].bind(console);console[k]=(...a)=>{log.textContent+=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ')+'\n';log.scrollTop=1e9;o(...a)}}
+window.addEventListener('error',e=>console.error('window.error',e.message));
+document.getElementById('start').onclick=async()=>{
+try{
+await cheerpjInit({version:8,javaProperties:['java.library.path=/app/lwjgl/libraries/','user.dir=/app'],libraries:{'libGL.so.1':'/app/lwjgl/libraries/libgl4es.so'},enableX11:true});
+await cheerpjCreateDisplay(800,600,document.getElementById('display'));
+console.log('FP: display ready');
+await cheerpjRunJar('/app/fontprobe.jar');
+console.log('FP: run returned');
+}catch(e){console.error('FP CATCH',e&&(e.stack||e.message||e));}
+};
+</script></body></html>

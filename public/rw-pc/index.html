@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#111111" />
+<title>铁锈战争 1.15 原版 — Opao Games</title>
+<script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0d0d0f; color: #e8e8e8; font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; overflow: hidden; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  header { flex: 0 0 auto; height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: rgba(16,16,18,.95); border-bottom: 1px solid #26262b; z-index: 5; }
+  header a.back { color: #b9b9c3; text-decoration: none; font-size: 13px; padding: 6px 10px; border: 1px solid #33333a; border-radius: 8px; }
+  header a.back:hover { color: #fff; border-color: #55555e; }
+  header .title { font-weight: 700; letter-spacing: .5px; font-size: 15px; }
+  header .title small { color: #8b8b96; font-weight: 400; margin-left: 8px; font-size: 12px; }
+  header .spacer { flex: 1; }
+  header a.ghost { color: #8b8b96; font-size: 12px; text-decoration: none; }
+  #stage { position: relative; flex: 1; min-height: 0; background: #000; display: flex; align-items: center; justify-content: center; }
+  #display { position: absolute; inset: 0; }
+  #display canvas { width: 100% !important; height: 100% !important; display: block; }
+  #overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(60% 60% at 50% 38%, #1b1b21 0%, #0b0b0d 100%); z-index: 4; transition: opacity .35s; }
+  #overlay.hide { opacity: 0; pointer-events: none; }
+  .logo { font-size: clamp(28px, 5vw, 58px); font-weight: 900; letter-spacing: 4px; color: #f0b429; text-shadow: 0 4px 24px rgba(240,180,41,.35); }
+  .logo span { color: #e8e8e8; }
+  .sub { color: #9a9aa5; font-size: 13px; text-align: center; line-height: 1.7; max-width: 620px; padding: 0 20px; }
+  .sub b { color: #cfcfd8; font-weight: 600; }
+  button#start { appearance: none; border: 0; cursor: pointer; padding: 14px 44px; border-radius: 10px; background: linear-gradient(180deg,#f0b429,#d99a12); color: #201a08; font-size: 16px; font-weight: 800; letter-spacing: 1px; box-shadow: 0 10px 30px rgba(240,180,41,.25); }
+  button#start:disabled { filter: grayscale(.8) brightness(.7); cursor: wait; }
+  #status { height: 20px; color: #8f8f9a; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #warn { color: #6f6f7a; font-size: 11px; text-align: center; max-width: 660px; padding: 0 20px; line-height: 1.6; }
+  #logbox { position: absolute; left: 10px; bottom: 10px; right: 10px; max-height: 34%; display: none; background: rgba(0,0,0,.82); border: 1px solid #2b2b31; border-radius: 8px; padding: 8px 10px; overflow: auto; font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace; color: #9fd39f; white-space: pre-wrap; z-index: 6; }
+  #logbox.show { display: block; }
+  #tools { position: absolute; right: 10px; bottom: 10px; z-index: 7; display: flex; gap: 8px; }
+  #tools button { background: rgba(20,20,24,.85); color: #a8a8b2; border: 1px solid #33333a; border-radius: 7px; padding: 6px 10px; font-size: 11px; cursor: pointer; }
+  #tools button:hover { color: #fff; border-color: #55555e; }
+  .hidden { display: none !important; }
+  @media (max-width: 640px) {
+    header { height: 46px; padding: 0 10px; }
+    header .title small { display: none; }
+    .sub { font-size: 12px; }
+    button#start { padding: 12px 34px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="back" href="/games/">← 游戏库</a>
+    <div class="title">铁锈战争 <small>Rusted Warfare 1.15 · PC 原版</small></div>
+    <div class="spacer"></div>
+    <a class="ghost" href="https://store.steampowered.com/app/497030/Rusted_Warfare/" target="_blank" rel="noopener">Steam</a>
+  </header>
+  <div id="stage">
+    <div id="display"></div>
+    <div id="overlay">
+      <div class="logo">RUSTED <span>WARFARE</span></div>
+      <div class="sub">
+        原版 PC 1.15 · <b>Java 字节码经 CheerpJ 在浏览器内运行</b><br/>
+        不是复刻，不是模拟器：同一个 game-lib.jar、同一套 assets 与单位数据。
+      </div>
+      <button id="start">开始游戏</button>
+      <div id="status">首次加载需要下载并解包游戏资源，请保持页面打开</div>
+      <div id="warn">建议使用桌面版 Chrome / Edge。移动端可以运行，但触屏操作体验有限。加载完成后游戏以 800×600 渲染，页面自动缩放。</div>
+    </div>
+    <div id="logbox"></div>
+    <div id="tools">
+      <button id="showlog">运行日志</button>
+    </div>
+  </div>
+</div>
+<script>
+const statusEl = document.getElementById('status');
+const startBtn = document.getElementById('start');
+const overlay = document.getElementById('overlay');
+const displayEl = document.getElementById('display');
+const logbox = document.getElementById('logbox');
+const logLines = [];
+function appendLog(line) {
+  logLines.push(line);
+  if (logLines.length > 400) logLines.shift();
+  logbox.textContent = logLines.join('\n');
+  logbox.scrollTop = logbox.scrollHeight;
+  const m = /LAUNCHER: extracted (\d+) files/.exec(line);
+  if (m) statusEl.textContent = '正在解包游戏资源… ' + m[1] + ' 个文件';
+}
+for (const k of ['log', 'warn', 'error']) {
+  const orig = console[k].bind(console);
+  console[k] = (...args) => {
+    appendLog(args.map(a => { try { return typeof a === 'string' ? a : JSON.stringify(a); } catch (e) { return String(a); } }).join(' '));
+    orig(...args);
+  };
+}
+window.addEventListener('error', e => appendLog('window.error: ' + e.message));
+window.addEventListener('unhandledrejection', e => appendLog('unhandledrejection: ' + (e.reason && (e.reason.stack || e.reason.message || e.reason))));
+document.getElementById('showlog').addEventListener('click', () => logbox.classList.toggle('show'));
+
+const jars = [
+  'android-platform-lib.jar','android.jar','commons-codec-1.6.jar','commons-logging-1.1.3.jar',
+  'fluent-hc-4.3.3.jar','httpclient-4.3.3.jar','httpclient-cache-4.3.3.jar','httpcore-4.3.2.jar',
+  'httpmime-4.3.3.jar','ibxm.jar','jinput.jar','jnlp.jar','jogg-0.0.7.jar','jorbis-0.0.15.jar',
+  'lwjgl-v4.jar','lwjgl_util.jar','lwjgl_util_applet.jar','slick-v5.jar','tinylinepp.jar'
+];
+const base = '/app/rw-pc/';
+const classpath = [base + 'game-lib-v20.jar'].concat(jars.map(j => base + 'libs/' + j)).join(':');
+
+let started = false;
+async function start() {
+  if (started) return;
+  started = true;
+  startBtn.disabled = true;
+  try {
+    statusEl.textContent = '正在初始化浏览器 Java 运行时…';
+    await cheerpjInit({
+      version: 8,
+      javaProperties: [
+        'java.library.path=' + base + 'lwjgl/libraries/',
+        'user.dir=/files',
+        'rw.assets=' + base + 'game-assets.zip'
+      ],
+      libraries: { 'libGL.so.1': base + 'lwjgl/libraries/libgl4es.so' },
+      enableX11: true
+    });
+    await cheerpjCreateDisplay(800, 600, displayEl);
+    overlay.classList.add('hide');
+    statusEl.textContent = '正在启动 Rusted Warfare…';
+    await cheerpjRunMain(
+      'com.corrodinggames.rts.java.Launcher',
+      classpath,
+      '-width', '800', '-height', '600',
+      '-nosound', '-nomusic', '-disable_vbos', '-nopostprocessing', '-disabletextureread'
+    );
+    statusEl.textContent = '游戏已退出';
+  } catch (e) {
+    appendLog('start failed: ' + (e && (e.stack || e.message || e)));
+    statusEl.textContent = '启动失败，请打开运行日志查看原因';
+    overlay.classList.remove('hide');
+    logbox.classList.add('show');
+    startBtn.disabled = false;
+    started = false;
+  }
+}
+startBtn.addEventListener('click', start);
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+<style>html,body{margin:0;height:100%;background:#111;color:#ddd;font:12px monospace}#display{position:absolute;left:0;top:0;right:340px;bottom:0;background:#000}#log{position:absolute;right:0;top:0;width:340px;height:100%;overflow:auto;background:#000;white-space:pre-wrap}</style>
+</head><body>
+<button id="start">GO</button>
+<div id="display"></div><div id="log"></div>
+<script>
+const log=document.getElementById('log');
+for(const k of ['log','warn','error']){const o=console[k].bind(console);console[k]=(...a)=>{log.textContent+=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ')+'\n';log.scrollTop=1e9;o(...a)}}
+window.addEventListener('error',e=>console.error('window.error',e.message));
+document.getElementById('start').onclick=async()=>{
+try{
+await cheerpjInit({version:8,status:'none',javaProperties:['java.library.path=/app/lwjgl/libraries/','user.dir=/app'],libraries:{'libGL.so.1':'/app/lwjgl/libraries/libgl4es.so'},enableX11:true});
+await cheerpjCreateDisplay(-1,-1,document.getElementById('display'));
+console.log('TL: display ready');
+const cp=['/app/testlwjgl.jar','/app/libs/lwjgl-v4.jar','/app/libs/lwjgl_util.jar'].join(':');
+await cheerpjRunMain('TestLwjgl', cp);
+console.log('TL: run returned');
+}catch(e){console.error('TL CATCH',e&&(e.stack||e.message||e));}
+};
+</script></body></html>

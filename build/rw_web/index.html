@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rusted Warfare - Java in Browser</title>
+<script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #ddd; font: 13px/1.4 monospace; }
+  #wrap { display: flex; height: 100%; }
+  #left { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #startbar { padding: 8px 12px; background: #1d1d1d; display: flex; gap: 12px; align-items: center; }
+  #start { font: inherit; padding: 8px 24px; background: #c33; color: #fff; border: 0; cursor: pointer; }
+  #start:disabled { background: #555; cursor: default; }
+  #status { color: #9c9; }
+  #display { flex: 1; position: relative; background: #000; overflow: hidden; }
+  #display canvas { width: 100% !important; height: 100% !important; }
+  #log { width: 480px; overflow: auto; background: #0a0a0a; border-left: 1px solid #333; padding: 6px; white-space: pre-wrap; }
+  .err { color: #f66; }
+  .out { color: #9c9; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="left">
+    <div id="startbar">
+      <button id="start">启动 Rusted Warfare</button>
+      <span id="status">准备中...</span>
+    </div>
+    <div id="display"></div>
+  </div>
+  <div id="log"></div>
+</div>
+<script>
+const logEl = document.getElementById('log');
+function logLine(kind, args) {
+  const line = document.createElement('div');
+  line.className = kind === 'err' ? 'err' : 'out';
+  line.textContent = Array.from(args).map(a => {
+    try { return typeof a === 'string' ? a : JSON.stringify(a); } catch (e) { return String(a); }
+  }).join(' ');
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+for (const k of ['log', 'warn', 'error', 'info']) {
+  const orig = console[k].bind(console);
+  console[k] = (...args) => { logLine(k === 'error' ? 'err' : 'out', args); orig(...args); };
+}
+window.addEventListener('error', e => logLine('err', ['window.error:', e.message]));
+window.addEventListener('unhandledrejection', e => logLine('err', ['unhandledrejection:', e.reason && (e.reason.stack || e.reason.message || e.reason)]));
+
+const statusEl = document.getElementById('status');
+const startBtn = document.getElementById('start');
+const displayEl = document.getElementById('display');
+
+const jars = [
+  'android-platform-lib.jar','android.jar','commons-codec-1.6.jar','commons-logging-1.1.3.jar',
+  'fluent-hc-4.3.3.jar','httpclient-4.3.3.jar','httpclient-cache-4.3.3.jar','httpcore-4.3.2.jar',
+  'httpmime-4.3.3.jar','ibxm.jar','jinput.jar','jnlp.jar','jogg-0.0.7.jar','jorbis-0.0.15.jar',
+  'lwjgl-v4.jar','lwjgl_util.jar','lwjgl_util_applet.jar','slick-v6.jar','tinylinepp.jar'
+];
+const classpath = ['/app/game-lib-v44.jar'].concat(jars.map(j => '/app/libs/' + j)).join(':');
+
+let started = false;
+async function start() {
+  if (started) return;
+  started = true;
+  startBtn.disabled = true;
+  try {
+    statusEl.textContent = '初始化 CheerpJ...';
+    await cheerpjInit({
+      version: 8,
+      status: 'none',
+      javaProperties: [
+        'java.library.path=/app/lwjgl/libraries/',
+        'user.dir=/files',
+        'rw.debug.watchdog=1'
+      ],
+      libraries: { 'libGL.so.1': '/app/lwjgl/libraries/libgl4es.so' },
+      enableX11: true
+    });
+    await cheerpjCreateDisplay(-1, -1, displayEl);
+    statusEl.textContent = '启动游戏...';
+    await cheerpjRunMain(
+      'com.corrodinggames.rts.java.Launcher',
+      classpath,
+      '-width', '800', '-height', '600', '-nosound', '-nomusic', '-disable_vbos', '-nopostprocessing', '-disabletextureread'
+    );
+    statusEl.textContent = '已退出';
+  } catch (e) {
+    logLine('err', ['start failed:', e && (e.stack || e.message || e)]);
+    statusEl.textContent = '启动失败';
+  }
+}
+startBtn.addEventListener('click', start);
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+<style>html,body{margin:0;height:100%;background:#111;color:#ddd;font:12px monospace}#display{width:800px;height:600px;background:#000}#log{position:fixed;right:0;top:0;width:600px;height:100%;overflow:auto;background:#000;white-space:pre-wrap}</style></head>
+<body><button id="go">GO</button><div id="display"></div><div id="log"></div><script>
+const log=document.getElementById('log'); function P(x){log.textContent+=x+'\n';log.scrollTop=1e9;console.log(x)} for(const k of ['log','warn','error']){const o=console[k].bind(console);console[k]=(...a)=>{P('['+k+'] '+a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '));o(...a)}}
+window.addEventListener('error',e=>P('window.error '+e.message)); window.addEventListener('unhandledrejection',e=>P('unhandledrejection '+(e.reason&&(e.reason.stack||e.reason.message||e.reason))));
+async function go(){
+try{
+P('P: init');
+await cheerpjInit({version:8,javaProperties:['java.library.path=/app/lwjgl/libraries/','user.dir=/app'],libraries:{'libGL.so.1':'/app/lwjgl/libraries/libgl4es.so'},enableX11:true});
+P('P: init done');
+await cheerpjCreateDisplay(800,600,document.getElementById('display'));
+P('P: display done');
+const p=cheerpjRunMain('Hello','/app/hello.jar');
+p.then(()=>P('P: run done')).catch(e=>P('P: run err '+(e&&(e.stack||e.message||e))));
+setTimeout(()=>P('P: 10s tick'),10000);
+}catch(e){P('P: CATCH '+(e&&(e.stack||e.message||e)));}
+}
+document.getElementById('go').onclick=go;
+</script></body></html>

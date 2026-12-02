@@ -1,0 +1,16 @@
+Summary for /tmp/rwpcx/Rusted Warfare/game-lib.jar
+Decompiled with CFR 0.152
+
+
+com.corrodinggames.rts.gameFramework.f.a
+----------------------------
+
+d(float )
+  Could not resolve type clashes
+
+
+a.a.h
+----------------------------
+
+b(byte[] int int )
+  Unable to fully structure code

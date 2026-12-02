@@ -1,0 +1,480 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="2017.05.25" orientation="orthogonal" renderorder="right-down" width="160" height="160" tilewidth="20" tileheight="20" nextobjectid="2">
+ <tileset firstgid="1" name="Mountain" tilewidth="20" tileheight="20" tilecount="35" columns="7">
+  <image source="terrain/bitmaps/mountain.png" trans="008a76" width="140" height="100"/>
+  <tile id="7">
+   <properties>
+    <property name="small-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="8">
+   <properties>
+    <property name="small-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="9">
+   <properties>
+    <property name="small-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="21">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="22">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="28">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="29">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="36" name="Snow" tilewidth="20" tileheight="20" tilecount="80" columns="8">
+  <image source="terrain/bitmaps/snow.png" trans="008a76" width="160" height="200"/>
+  <tile id="14">
+   <properties>
+    <property name="tree" value=""/>
+   </properties>
+  </tile>
+  <tile id="15">
+   <properties>
+    <property name="tree" value=""/>
+   </properties>
+  </tile>
+  <tile id="55">
+   <properties>
+    <property name="tree" value=""/>
+   </properties>
+  </tile>
+  <tile id="79">
+   <properties>
+    <property name="tree" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="116" name="Ice" tilewidth="20" tileheight="20" tilecount="10" columns="5">
+  <image source="terrain/bitmaps/ice.png" trans="008a76" width="100" height="40"/>
+  <tile id="9">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="126" source="terrain/Long Grass.tsx"/>
+ <tileset firstgid="176" source="terrain/Dirt.tsx"/>
+ <tileset firstgid="186" name="Shallow Water" tilewidth="20" tileheight="20" tilecount="6" columns="3">
+  <image source="terrain/bitmaps/shallowwater.png" trans="008a76" width="60" height="40"/>
+  <tile id="0">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="192" name="Water" tilewidth="20" tileheight="20" tilecount="1" columns="1">
+  <image source="terrain/bitmaps/water.png" trans="008a76" width="20" height="20"/>
+  <tile id="0">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="193" name="Deep Water" tilewidth="20" tileheight="20" tilecount="1" columns="1">
+  <image source="terrain/bitmaps/deepwater.png" trans="008a76" width="20" height="20"/>
+  <tile id="0">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="194" source="ridges/Mountain Mountain - Hill.tsx"/>
+ <tileset firstgid="215" source="ridges/Mountain Snow - Flat.tsx"/>
+ <tileset firstgid="236" source="ridges/Snow Ice - Ridge.tsx"/>
+ <tileset firstgid="257" name="Ice ShallowWater - Ridge" tilewidth="20" tileheight="20" tilecount="21" columns="3">
+  <image source="ridges/bitmaps/ice2shallowwater_ridge.png" trans="008a76" width="60" height="140"/>
+  <tile id="0">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="1">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="2">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="3">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="5">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="6">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="7">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="8">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="12">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="14">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="18">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+  <tile id="20">
+   <properties>
+    <property name="cliff" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="278" name="ShallowWater Water - Flat" tilewidth="20" tileheight="20" tilecount="21" columns="3">
+  <image source="ridges/bitmaps/shallowwater2water_flat.png" trans="008a76" width="60" height="140"/>
+  <tile id="0">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="1">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="2">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="3">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="5">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="6">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="7">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="8">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="12">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="14">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="18">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+  <tile id="20">
+   <properties>
+    <property name="water" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="299" source="ridges/Water DeepWater - Flat.tsx"/>
+ <tileset firstgid="320" source="ridges/LongGrass ShallowWater - Ridge.tsx"/>
+ <tileset firstgid="350" source="ridges/LongGrass Dirt - Flat.tsx"/>
+ <tileset firstgid="371" name="misc" tilewidth="20" tileheight="20" tilecount="18" columns="3">
+  <image source="bitmaps/misc.png" width="79" height="120"/>
+  <tile id="4">
+  <properties>
+   <property name="res_pool" value=""/>
+  </properties>
+ </tile>
+ <tile id="9">
+  <properties>
+   <property name="team" value="none"/>
+   <property name="unit" value="tree"/>
+  </properties>
+ </tile>
+ <tile id="10">
+  <properties>
+   <property name="team" value="none"/>
+   <property name="type" value="1.0"/>
+   <property name="unit" value="tree"/>
+  </properties>
+ </tile>
+ <tile id="11">
+  <properties>
+   <property name="team" value="none"/>
+   <property name="type" value="1.1"/>
+   <property name="unit" value="tree"/>
+  </properties>
+ </tile>
+ <tile id="12">
+  <properties>
+   <property name="team" value="none"/>
+   <property name="type" value="1.2"/>
+   <property name="unit" value="tree"/>
+  </properties>
+ </tile>
+ <tile id="13">
+  <properties>
+   <property name="team" value="none"/>
+   <property name="type" value="1.3"/>
+   <property name="unit" value="tree"/>
+  </properties>
+ </tile>
+ <tile id="14">
+  <properties>
+   <property name="team" value="none"/>
+   <property name="type" value="1.4"/>
+   <property name="unit" value="tree"/>
+  </properties>
+ </tile>
+ </tileset>
+ <tileset firstgid="389" name="Ice Ice - Flat" tilewidth="20" tileheight="20" tilecount="21" columns="3">
+  <image source="ridges/bitmaps/ice2ice_flat.png" trans="008a76" width="60" height="140"/>
+  <tile id="0">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="1">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="2">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="3">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="5">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="6">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="7">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="8">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="12">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="14">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="18">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="20">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="410" name="Ice ShallowWater - Broken" tilewidth="20" tileheight="20" tilecount="21" columns="3">
+  <image source="ridges/bitmaps/ice2shallowwater_broken.png" trans="008a76" width="60" height="140"/>
+  <tile id="0">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="1">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="2">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="3">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="5">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="6">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="7">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="8">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="12">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="14">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="18">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+  <tile id="20">
+   <properties>
+    <property name="cliff-soft" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="431" source="ridges/Dirt ShalowWater - Ridge.tsx"/>
+ <tileset firstgid="452" source="ridges/Mountain ShallowWater - Ridge.tsx"/>
+ <tileset firstgid="467" source="ridges/Sand ShallowWater - Ridge.tsx"/>
+ <tileset firstgid="488" source="ridges/Snow Snow - ridge.tsx"/>
+ <tileset firstgid="509" source="units.tsx"/>
+ <tileset firstgid="770" name="Sand" tilewidth="20" tileheight="20" tilecount="42" columns="7">
+  <image source="terrain/bitmaps/sand.png" trans="008a76" width="140" height="120"/>
+  <tile id="28">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="29">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="31">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="35">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="36">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="38">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+  <tile id="40">
+   <properties>
+    <property name="large-rock" value=""/>
+   </properties>
+  </tile>
+ </tileset>
+ <tileset firstgid="812" source="ridges/LongGrass ShallowWater - Flat.tsx"/>
+ <tileset firstgid="833" source="ridges/Mountain LongGrass - Flat.tsx"/>
+ <tileset firstgid="854" source="ridges/Mountain Sand - Flat.tsx"/>
+ <tileset firstgid="875" source="terrain/Sand.tsx"/>
+ <tileset firstgid="917" source="ridges/Mountain ShallowWater - Flat.tsx"/>
+ <layer name="Ground" width="160" height="160">
+  <data encoding="base64" compression="gzip">
+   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
+  </data>
+ </layer>
+ <layer name="Items" width="160" height="160">
+  <data encoding="base64" compression="gzip">
+   H4sIAAAAAAAAA+3cOw6AQAgFwN0z+9fLS+8BnqszCT0FBSHhtQYAAAAAAAAAAAAAAAAAAAAAAACMbOqtzVVLT3fCH601d1vVbv4IOGruzqrL/AHwIfZ7kuz3JNnvAQAAAAAAAAAAAADew48LSX5cSPLjAgAAAAAAAAAAAAAAAAAAAAAAWbLQSJKFRpIsNAAAAAAAAAAAAAAAAAAAAAAAAHiSU0iSnEKS5BQCAAAAX+HOS5I7L0nuvAAAAAAAAAAAAAAAAAAAAAAAADCmGxu41WYAkAEA
+  </data>
+ </layer>
+ <layer name="Units" width="160" height="160" opacity="0.59">
+  <data encoding="base64" compression="gzip">
+   H4sIAAAAAAAAA+3VQQ0AIAwAsTHk8MG/OIILRrJWwf0uAgAAAAAAAAAAAAAAoMbO6gIA6Gf5LwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPChmdUFAAC8dEZ1AQAAAAAAAAAAAN1dJL7UQQCQAQA=
+  </data>
+ </layer>
+ <objectgroup name="Triggers">
+  <object id="1" name="map_info" x="304" y="165" width="203" height="122">
+   <properties>
+    <property name="type" value="skirmish"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <layer name="set" width="160" height="160" opacity="0.25">
+  <data encoding="base64" compression="gzip">
+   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
+  </data>
+ </layer>
+</map>
