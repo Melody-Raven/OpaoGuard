@@ -1,11 +1,10 @@
-/* Rusted Warfare — browser port (WASM simulation + Canvas renderer) */
+/* Rusted Warfare — browser port (WASM simulation + Canvas renderer, original-style HUD) */
 (() => {
   'use strict';
 
   const WORLD = 2600;
   const PLAYER = 0, ENEMY = 1;
   const TEAM_COLOR = ['#3d8bff', '#ff5a4d'];
-  const TEAM_DARK = ['#123a7a', '#7a1c16'];
   const HQ_MAX = 3500;
   const DEFAULT_SETTINGS = {
     music: 30, sfx: 70, quality: 'high', shadows: true, hpBars: true,
@@ -15,15 +14,15 @@
 
   const KIND = [
     { name: '坦克', icon: 'tank', cost: 350, key: '1', scale: 1.9,
-      body: 'units/tank.png', frames: 3, turret: 'units/tank_turret.png', dead: 'units/tank_dead.png', deadFrames: 1, barrel: 20 },
+      body: 'units/tank.png', frames: 3, turret: 'tank_turret', dead: 'tank_dead', deadFrames: 1 },
     { name: '激光坦克', icon: 'laser', cost: 800, key: '2', scale: 1.95,
-      body: 'units/laser_tank.png', frames: 3, turret: 'units/laser_tank_turret.png', dead: 'units/laser_tank_dead.png', deadFrames: 1, barrel: 24 },
+      body: 'units/laser_tank.png', frames: 3, turret: 'laser_turret', dead: 'laser_dead', deadFrames: 1 },
     { name: '猛犸坦克', icon: 'mammoth', cost: 1800, key: '3', scale: 1.85,
-      body: 'units/mammoth_tank.png', frames: 3, turret: 'units/mammoth_tank_turret.png', dead: 'units/mammoth_tank_dead.png', deadFrames: 1, barrel: 25 },
+      body: 'units/mammoth_tank.png', frames: 3, turret: 'mammoth_turret', dead: 'mammoth_dead', deadFrames: 1 },
     { name: '直升机', icon: 'heli', cost: 600, key: '4', scale: 1.7,
-      body: 'units/helicopter.png', frames: 1, turret: null, dead: 'units/helicopter_dead.png', deadFrames: 1, barrel: 10 },
+      body: 'units/helicopter.png', frames: 1, turret: null, dead: 'heli_dead', deadFrames: 1 },
     { name: '采矿车', icon: 'harvester', cost: 300, key: '5', scale: 1.35,
-      body: 'units/extractor.png', frames: 4, turret: null, dead: null, deadFrames: 1, barrel: 0 }
+      body: 'units/extractor.png', frames: 4, turret: null, dead: null, deadFrames: 1 }
   ];
 
   const settings = loadSettings();
@@ -35,8 +34,9 @@
   const minimap = document.getElementById('minimap');
   const mmctx = minimap.getContext('2d');
 
+  const ASSET_BASE = '../assets/game/';
+  const ASSET_Q = '?v=4';
   const IMG = {};
-  const SPR = {};
   const cam = { x: WORLD / 2, y: WORLD / 2, zoom: 1 };
   const pointers = new Map();
   let pinch = null;
@@ -49,11 +49,9 @@
   let units = [];
   let state = new Float32Array(24);
   let ore = [];
-  let prevSelected = 0;
-  let lastToastAt = 0;
+  let prevSelShown = -1;
 
-  let running = false;
-  let gameState = 'loading'; // loading | start | playing | paused | over
+  let gameState = 'loading';
   let lastT = 0;
   let fps = 60, fpsAcc = 0, fpsN = 0;
 
@@ -69,8 +67,6 @@
   }
 
   /* ------------------------------ assets ------------------------------ */
-  const ASSET_BASE = '../assets/game/';
-  const ASSET_Q = '?v=3';
   const images = {
     terrain: 'terrain.jpg',
     minimap: 'terrain_mini.jpg',
@@ -111,8 +107,7 @@
       document.getElementById('loadText').textContent = t + ' ' + pct + '%';
     };
     prog('正在装载战场资源');
-    const imgPs = entries.map(([n, f]) => loadImage(n, f).then(() => { done++; prog('正在装载战场资源'); }));
-    await Promise.all(imgPs);
+    await Promise.all(entries.map(([n, f]) => loadImage(n, f).then(() => { done++; prog('正在装载战场资源'); })));
     prog('正在初始化模拟引擎');
     const bytes = await wasmP;
     const { instance } = await WebAssembly.instantiate(bytes, {});
@@ -121,9 +116,7 @@
     done++;
     prog('正在校准地形数据');
     done++;
-    prog('准备完毕');
     document.getElementById('loadProg').style.width = '100%';
-    return true;
   }
 
   /* ------------------------------- audio ------------------------------ */
@@ -210,8 +203,8 @@
     marquee.width = canvas.width; marquee.height = canvas.height;
     cam.zoom = Math.min(cam.zoom, 2.2);
     if (gameState === 'loading' || gameState === 'start') {
-      cam.zoom = clampZoom(Math.min(viewW, viewH) / 720);
-      cam.x = 230; cam.y = 1270;
+      cam.zoom = clampZoom(Math.min(viewW, viewH) / 820);
+      cam.x = 620; cam.y = 900;
     }
     clampCamera();
   }
@@ -232,11 +225,7 @@
   /* ------------------------------ snapshot ----------------------------- */
   function readState() {
     if (!exp) return;
-    const n = exp.state_ptr ? (() => {
-      const s = new Float32Array(memory.buffer, exp.state_ptr(), 24);
-      return s;
-    })() : null;
-    state = n || state;
+    state = new Float32Array(memory.buffer, exp.state_ptr(), 24);
     const cnt = state[23] | 0;
     const buf = new Float32Array(memory.buffer, exp.unit_ptr(), Math.max(1, cnt * 16));
     const list = [];
@@ -252,8 +241,8 @@
     }
     units = list;
     if (!ore.length) {
-      const ob = new Float32Array(memory.buffer, exp.ore_ptr(), 12);
-      for (let i = 0; i < 4; i++) ore.push({ x: ob[i * 3], y: ob[i * 3 + 1], r: ob[i * 3 + 2] });
+      const ob = new Float32Array(memory.buffer, exp.ore_ptr(), 36);
+      for (let i = 0; i < 12 && ob[i * 3 + 2] > 0; i++) ore.push({ x: ob[i * 3], y: ob[i * 3 + 1], r: ob[i * 3 + 2] });
     }
   }
 
@@ -270,11 +259,11 @@
         sfx('laser');
       } else if (k === 2) {
         beams.push({ x1: x, y1: y, x2, y2, life: 0.1, max: 0.1, color: '#ffd37a', w: 2 });
-        muzzle(x, y, a | 0);
+        muzzle(x, y);
         sfx('cannon');
       } else if (k === 4) {
         beams.push({ x1: x, y1: y, x2, y2, life: 0.07, max: 0.07, color: '#fff0b0', w: 1.4 });
-        muzzle(x, y, a | 0);
+        muzzle(x, y);
         sfx('tracer');
       } else if (k === 3) {
         explode(x, y, 10, TEAM_COLOR[a | 0]);
@@ -297,7 +286,7 @@
     exp.clear_effects();
   }
 
-  function muzzle(x, y, team) {
+  function muzzle(x, y) {
     parts.push({ x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8, vx: 0, vy: 0, life: 0.08, max: 0.08, size: 9, color: '#ffe6a8', glow: true });
   }
 
@@ -346,15 +335,15 @@
   /* ------------------------------ game -------------------------------- */
   function newGame() {
     beams = []; parts = []; rings = []; decals = []; orders = []; shake = 0;
+    ore = [];
     exp.init((Math.random() * 0xffffffff) >>> 0, settings.difficulty | 0);
     readState();
-    cam.x = 900; cam.y = 1270;
-    cam.zoom = clampZoom(Math.min(viewW, viewH) / 720);
+    cam.x = 620; cam.y = 1290;
+    cam.zoom = clampZoom(Math.min(viewW, viewH) / 820);
     clampCamera();
     document.getElementById('over').classList.add('hidden');
     document.getElementById('hud').classList.remove('hidden');
     gameState = 'playing';
-    running = true;
     lastT = performance.now();
     showToast('战斗开始 · 摧毁敌军指挥中心');
   }
@@ -392,7 +381,6 @@
     ctx.scale(cam.zoom, cam.zoom);
     ctx.translate(-cam.x, -cam.y);
 
-    // visible rect
     const vw = viewW / cam.zoom, vh = viewH / cam.zoom;
     const vx0 = cam.x - vw / 2 - 40, vy0 = cam.y - vh / 2 - 40;
     const vx1 = cam.x + vw / 2 + 40, vy1 = cam.y + vh / 2 + 40;
@@ -400,29 +388,23 @@
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(IMG.terrain, 0, 0, WORLD, WORLD);
 
-    // ore patches
+    // ore patches (subtle glow + crystals, like RW resource deposits)
     for (const o of ore) {
       if (o.x < vx0 || o.x > vx1 || o.y < vy0 || o.y > vy1) continue;
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 700 + o.x);
       const g = ctx.createRadialGradient(o.x, o.y, 6, o.x, o.y, o.r);
-      g.addColorStop(0, 'rgba(255,190,80,' + (0.16 + pulse * 0.1) + ')');
+      g.addColorStop(0, 'rgba(255,190,80,' + (0.10 + pulse * 0.08) + ')');
       g.addColorStop(1, 'rgba(255,160,40,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(o.x, o.y, Math.max(0.1, o.r), 0, Math.PI * 2); ctx.fill();
       if (IMG.ore) {
         for (const [dx, dy, s] of [[-26, 4, 0.9], [16, -14, 0.75], [10, 22, 0.65]]) {
-          ctx.globalAlpha = 0.95;
           ctx.drawImage(IMG.ore, o.x + dx - 10, o.y + dy - 16, 20 * s, 30 * s);
         }
-        ctx.globalAlpha = 1;
       }
-      // drill platform ring
-      ctx.strokeStyle = 'rgba(255,180,80,.18)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(o.x, o.y, o.r * 0.72, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // decals (wrecks / scorch)
+    // decals (wrecks)
     for (const d of decals) {
       if (d.x < vx0 || d.x > vx1 || d.y < vy0 || d.y > vy1) continue;
       const fade = d.t > d.life - 5 ? Math.max(0, (d.life - d.t) / 5) : 1;
@@ -430,17 +412,15 @@
       ctx.fillStyle = '#141110';
       ctx.beginPath(); ctx.ellipse(d.x, d.y + 4, 20, 13, 0, 0, Math.PI * 2); ctx.fill();
       const kd = KIND[d.kind];
-      if (kd && kd.dead && IMG[deadKey(d.kind)]) {
-        const im = IMG[deadKey(d.kind)];
+      if (kd && kd.dead && IMG[kd.dead]) {
+        const im = IMG[kd.dead];
         const fw = im.width / (kd.deadFrames || 1);
-        const sc = kd.scale;
         ctx.globalAlpha = 0.8 * fade;
-        ctx.drawImage(im, 0, 0, fw, im.height, d.x - fw * sc / 2, d.y - im.height * sc / 2, fw * sc, im.height * sc);
+        ctx.drawImage(im, 0, 0, fw, im.height, d.x - fw * kd.scale / 2, d.y - im.height * kd.scale / 2, fw * kd.scale, im.height * kd.scale);
       }
       ctx.globalAlpha = 1;
     }
 
-    // HQs
     drawHQ(PLAYER, state[5], state[6], state[3], vx0, vy0, vx1, vy1);
     drawHQ(ENEMY, state[7], state[8], state[4], vx0, vy0, vx1, vy1);
 
@@ -456,7 +436,6 @@
       ctx.stroke();
     }
 
-    // rings
     for (const r of rings) {
       ctx.globalAlpha = Math.max(0, r.life / 0.6);
       ctx.strokeStyle = r.color; ctx.lineWidth = r.w;
@@ -464,14 +443,12 @@
       ctx.globalAlpha = 1;
     }
 
-    // units sorted by y
     const list = units.slice().sort((a, b) => a.y - b.y);
     for (const u of list) {
       if (u.x < vx0 || u.x > vx1 || u.y < vy0 || u.y > vy1) continue;
       drawUnit(u);
     }
 
-    // beams
     ctx.globalCompositeOperation = 'lighter';
     for (const b of beams) {
       const a = Math.max(0, b.life / b.max);
@@ -485,7 +462,6 @@
         ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
       }
     }
-    // particles
     for (const p of parts) {
       const a = Math.max(0, p.life / p.max);
       ctx.globalAlpha = p.smoke ? a * 0.5 : a;
@@ -499,32 +475,24 @@
     drawMarquee();
   }
 
-  function deadKey(kind) {
-    return ['tank_dead', 'laser_dead', 'mammoth_dead', 'heli_dead', null][kind];
-  }
-
   function drawHQ(team, x, y, hp, vx0, vy0, vx1, vy1) {
     if (!x || x < vx0 || x > vx1 || y < vy0 || y > vy1) return;
     const im = IMG.hq;
     const sc = 1.85;
     const w = im.width * sc, h = im.height * sc;
-    // base shadow
     ctx.fillStyle = 'rgba(0,0,0,.35)';
     ctx.beginPath(); ctx.ellipse(x + 6, y + h * 0.34, w * 0.45, h * 0.17, 0, 0, Math.PI * 2); ctx.fill();
-    // team pad
     ctx.strokeStyle = TEAM_COLOR[team];
     ctx.globalAlpha = 0.5;
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.ellipse(x, y + 40, 82, 52, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.globalAlpha = 1;
     ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
-    // team light
     const t = performance.now() / 500;
     ctx.fillStyle = TEAM_COLOR[team];
     ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t);
     ctx.beginPath(); ctx.arc(x, y - h * 0.30, 4.5, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
-    // hp bar
     const bw = 120, bh = 6;
     const bx = x - bw / 2, by = y - h / 2 - 22;
     ctx.fillStyle = 'rgba(0,0,0,.6)';
@@ -544,14 +512,12 @@
     const kd = KIND[u.kind];
     if (!kd) return;
     const sc = kd.scale;
-    const img = IMG[['tank', 'laser', 'mammoth', 'heli', 'harvester'][u.kind]];
+    const img = IMG[kd.icon];
     if (!img) return;
-    const frames = kd.frames;
-    const fw = img.width / frames;
+    const fw = img.width / kd.frames;
     const fh = img.height;
     const bob = u.air ? Math.sin(performance.now() / 240 + u.id) * 1.6 : 0;
 
-    // shadow
     if (settings.shadows) {
       ctx.fillStyle = 'rgba(0,0,0,.32)';
       ctx.beginPath();
@@ -559,7 +525,6 @@
       ctx.fill();
     }
 
-    // selection ring
     if (u.selected) {
       const p = 0.55 + 0.25 * Math.sin(performance.now() / 220);
       ctx.strokeStyle = 'rgba(120,220,140,' + p + ')';
@@ -571,9 +536,8 @@
       ctx.beginPath(); ctx.ellipse(u.x, u.y + 5, u.radius + 3, (u.radius + 3) * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // body
     let frame = 0;
-    if (u.moving && frames > 1) frame = Math.floor(u.anim * 10) % frames;
+    if (u.moving && kd.frames > 1) frame = Math.floor(u.anim * 10) % kd.frames;
     ctx.save();
     ctx.translate(u.x, u.y + bob);
     ctx.rotate(u.angle);
@@ -582,20 +546,17 @@
     ctx.filter = 'none';
     ctx.restore();
 
-    // turret
-    if (kd.turret && IMG[turretKey(u.kind)]) {
-      const tim = IMG[turretKey(u.kind)];
-      const tsc = sc;
+    if (kd.turret && IMG[kd.turret]) {
+      const tim = IMG[kd.turret];
       ctx.save();
       ctx.translate(u.x, u.y + bob);
       ctx.rotate(u.turret);
       if (u.flash > 0) ctx.filter = 'brightness(1.9)';
-      ctx.drawImage(tim, -tim.width * tsc / 2, -tim.height * tsc * 0.68, tim.width * tsc, tim.height * tsc);
+      ctx.drawImage(tim, -tim.width * sc / 2, -tim.height * sc * 0.68, tim.width * sc, tim.height * sc);
       ctx.filter = 'none';
       ctx.restore();
     }
 
-    // helicopter rotor
     if (u.kind === 3 && IMG.blades) {
       ctx.save();
       ctx.translate(u.x, u.y + bob);
@@ -606,9 +567,7 @@
       ctx.restore();
     }
 
-    // health bar
-    const showBar = settings.hpBars || u.selected || u.hp < u.maxHp;
-    if (showBar && u.hp < u.maxHp) {
+    if ((settings.hpBars || u.selected) && u.hp < u.maxHp) {
       const bw = Math.max(22, u.radius * 2), bh = 3.4;
       const bx = u.x - bw / 2, by = u.y - u.radius - 14;
       ctx.fillStyle = 'rgba(0,0,0,.62)';
@@ -618,7 +577,6 @@
       ctx.fillRect(bx, by, bw * ratio, bh);
     }
 
-    // harvesting sparkle
     if (u.kind === 4) {
       const near = ore.some(o => (o.x - u.x) ** 2 + (o.y - u.y) ** 2 < 90 * 90);
       if (near && Math.random() < 0.15) {
@@ -626,8 +584,6 @@
       }
     }
   }
-
-  function turretKey(kind) { return ['tank_turret', 'laser_turret', 'mammoth_turret', null, null][kind]; }
 
   function drawMarquee() {
     if (!marquee._active || !drag) { marquee.style.display = 'none'; return; }
@@ -652,23 +608,19 @@
     mmctx.setTransform(1, 0, 0, 1, 0, 0);
     mmctx.clearRect(0, 0, minimap.width, minimap.height);
     if (IMG.minimap) mmctx.drawImage(IMG.minimap, 0, 0, minimap.width, minimap.height);
-    // ore
     for (const o of ore) {
       mmctx.fillStyle = 'rgba(255,190,80,.9)';
       mmctx.beginPath(); mmctx.arc(o.x * s, o.y * s, 2.4, 0, Math.PI * 2); mmctx.fill();
     }
-    // hq
     for (let t = 0; t < 2; t++) {
       const hx = t === 0 ? state[5] : state[7], hy = t === 0 ? state[6] : state[8];
       mmctx.fillStyle = TEAM_COLOR[t];
       mmctx.fillRect(hx * s - 4, hy * s - 4, 8, 8);
     }
-    // units
     for (const u of units) {
       mmctx.fillStyle = u.team === PLAYER ? '#7db4ff' : '#ff7d70';
       mmctx.fillRect(u.x * s - 1.2, u.y * s - 1.2, 2.4, 2.4);
     }
-    // view rect
     const vw = viewW / cam.zoom * s, vh = viewH / cam.zoom * s;
     mmctx.strokeStyle = 'rgba(255,255,255,.7)';
     mmctx.lineWidth = 1;
@@ -685,27 +637,15 @@
     const wrap = el('cards');
     wrap.innerHTML = '';
     KIND.forEach((k, i) => {
-      if (i === 4) return;
       const d = document.createElement('div');
       d.className = 'card';
       d.dataset.kind = i;
-      d.innerHTML = `<span class="hot">${k.key}</span><span class="qbadge"></span>
+      d.innerHTML = `<span class="hot">${k.key}</span>
         <div class="thumb"><img src="${ASSET_BASE}icons/${k.icon}.png${ASSET_Q}" alt=""></div>
-        <div class="nm">${k.name}</div><div class="cost">${k.cost}</div>`;
+        <div class="nm">${k.name}</div><div class="cost">$${k.cost}</div>`;
       d.addEventListener('click', () => tryBuild(i));
       wrap.appendChild(d);
     });
-    // harvester as 5th card? keep grid of 4 combat + one eco button in queue header
-    const d = document.createElement('div');
-    d.className = 'card';
-    d.dataset.kind = 4;
-    d.innerHTML = `<span class="hot">5</span><span class="qbadge"></span>
-      <div class="thumb"><img src="${ASSET_BASE}icons/harvester.png${ASSET_Q}" alt=""></div>
-      <div class="nm">采矿车</div><div class="cost">300</div>`;
-    d.addEventListener('click', () => tryBuild(4));
-    // replace grid to 5 columns
-    wrap.style.gridTemplateColumns = 'repeat(5,1fr)';
-    wrap.appendChild(d);
   }
 
   function tryBuild(kind) {
@@ -723,10 +663,10 @@
 
   function updateHud() {
     if (!exp) return;
-    el('credits').textContent = Math.floor(state[0]).toLocaleString('en-US');
+    el('money').textContent = '$' + Math.floor(state[0]).toLocaleString('en-US');
     el('income').textContent = '+' + Math.round(state[2]) + '/s';
-    el('army').textContent = Math.round(state[11]);
-    el('selCount').textContent = Math.round(state[19]);
+    const sel = Math.round(state[19]);
+    el('unitCount').textContent = '部队 ' + Math.round(state[11]) + ' · 选中 ' + sel;
     el('hqP').style.width = Math.max(0, (state[3] / HQ_MAX) * 100) + '%';
     el('hqE').style.width = Math.max(0, (state[4] / HQ_MAX) * 100) + '%';
     const q = Math.round(state[13]);
@@ -736,9 +676,6 @@
       const k = Number(c.dataset.kind);
       c.classList.toggle('disabled', state[0] < KIND[k].cost || q >= 5);
     });
-    if (Math.round(state[19]) !== prevSelected) {
-      prevSelected = Math.round(state[19]);
-    }
   }
 
   /* ------------------------------- input ------------------------------- */
@@ -752,7 +689,7 @@
       pointers.set(e.pointerId, p);
       if (pointers.size === 1) {
         if (e.button === 2) {
-          drag = { mode: 'pan', x: p.x, y: p.y, cx: p.x, cy: p.y, camx: cam.x, camy: cam.y };
+          drag = { mode: 'pan', x: p.x, y: p.y, camx: cam.x, camy: cam.y };
         } else {
           drag = { mode: 'maybe', x: p.x, y: p.y, cx: p.x, cy: p.y, id: e.pointerId };
         }
@@ -845,7 +782,6 @@
       clampCamera();
     }, { passive: false });
 
-    // minimap
     let mmDown = false;
     const mmMove = (e) => {
       if (!mmDown) return;
@@ -861,7 +797,6 @@
     minimap.addEventListener('pointerup', () => { mmDown = false; });
     minimap.addEventListener('pointercancel', () => { mmDown = false; });
 
-    // keyboard
     window.addEventListener('keydown', (e) => {
       if (gameState === 'playing') {
         const step = 90 / cam.zoom;
@@ -944,19 +879,12 @@
     if (exp) render();
     if (state[23]) drawMinimap(rawDt);
 
+    const fpsEl = el('fps');
     if (settings.showFps) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = 'rgba(0,0,0,.5)';
-      ctx.fillRect(viewW - 76, viewH - 26, 66, 18);
-      ctx.fillStyle = '#7fd68a';
-      ctx.font = '11px monospace';
-      ctx.textAlign = 'right';
-      ctx.fillText(fps + ' FPS', viewW - 14, viewH - 13);
-    }
-
-    // keep simulation active for start-screen ambient? no
-    if (gameState === 'start' || gameState === 'paused' || gameState === 'over') {
-      // slowly drift camera while paused? no
+      fpsEl.style.display = 'block';
+      fpsEl.textContent = fps + ' FPS';
+    } else {
+      fpsEl.style.display = 'none';
     }
   }
 
@@ -964,6 +892,7 @@
     gameState = 'over';
     el('overTitle').textContent = win ? '胜 利' : '失 败';
     el('overTitle').classList.toggle('lose', !win);
+    el('overTitle').classList.toggle('win', win);
     const mm = Math.floor(state[10] / 60), ss = Math.floor(state[10] % 60);
     el('overDesc').innerHTML = win
       ? `敌军指挥中心已被摧毁。<br>用时 ${mm} 分 ${ss} 秒 · 剩余部队 ${Math.round(state[11])}`
@@ -979,8 +908,39 @@
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', () => setTimeout(resize, 200));
     resize();
-    document.getElementById('startDiff').textContent =
-      '难度：' + ['简单', '普通', '困难'][settings.difficulty | 0];
+    el('btnStart').addEventListener('click', () => {
+      initAudio();
+      el('start').classList.add('hidden');
+      newGame();
+    });
+    el('btnBack').addEventListener('click', () => { location.href = '../rusted-warfare/'; });
+    el('btnPause').addEventListener('click', () => togglePause(true));
+    el('btnResume').addEventListener('click', () => togglePause());
+    el('btnRestart').addEventListener('click', () => {
+      document.getElementById('pause').classList.add('hidden');
+      newGame();
+    });
+    el('btnAgain').addEventListener('click', () => newGame());
+    const quit = () => { location.href = '../rusted-warfare/'; };
+    el('btnQuit').addEventListener('click', quit);
+    el('btnQuit2').addEventListener('click', quit);
+    el('btnFull').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+    el('btnSound').addEventListener('click', () => setMuted(!muted));
+    el('btnCenter').addEventListener('click', centerBase);
+    el('btnStop').addEventListener('click', () => { exp.command_stop(); readState(); });
+    el('btnAttack').addEventListener('click', () => showToast('选中部队后点击敌人即攻击'));
+    el('btnCancelQ').addEventListener('click', () => { exp.cancel_build(); readState(); updateHud(); });
+    el('btnZoomIn').addEventListener('click', () => { cam.zoom = clampZoom(cam.zoom * 1.2); clampCamera(); });
+    el('btnZoomOut').addEventListener('click', () => { cam.zoom = clampZoom(cam.zoom / 1.2); clampCamera(); });
+    el('btnHowTo').addEventListener('click', () => el('howto').classList.remove('hidden'));
+    el('btnHowTo2').addEventListener('click', () => el('howto').classList.remove('hidden'));
+    el('btnCloseHow').addEventListener('click', () => el('howto').classList.add('hidden'));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && gameState === 'playing') togglePause(true);
+    });
     try {
       await loadAll();
       readState();
@@ -993,39 +953,6 @@
       el('loadText').textContent = '资源加载失败：' + (e && e.message ? e.message : e);
     }
   }
-
-  el('btnStart').addEventListener('click', () => {
-    initAudio();
-    el('start').classList.add('hidden');
-    newGame();
-  });
-  el('btnBack').addEventListener('click', () => { location.href = '../rusted-warfare/'; });
-  el('btnPause').addEventListener('click', () => togglePause(true));
-  el('btnResume').addEventListener('click', () => togglePause());
-  el('btnRestart').addEventListener('click', () => {
-    document.getElementById('pause').classList.add('hidden');
-    newGame();
-  });
-  el('btnAgain').addEventListener('click', () => newGame());
-  const quit = () => { location.href = '../rusted-warfare/'; };
-  el('btnQuit').addEventListener('click', quit);
-  el('btnQuit2').addEventListener('click', quit);
-  el('btnFull').addEventListener('click', () => {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-    else document.exitFullscreen?.();
-  });
-  el('btnSound').addEventListener('click', () => setMuted(!muted));
-  el('btnCenter').addEventListener('click', centerBase);
-  el('btnStop').addEventListener('click', () => { exp.command_stop(); readState(); });
-  el('btnCancel').addEventListener('click', () => { exp.cancel_build(); readState(); updateHud(); });
-  el('btnZoomIn').addEventListener('click', () => { cam.zoom = clampZoom(cam.zoom * 1.2); clampCamera(); });
-  el('btnZoomOut').addEventListener('click', () => { cam.zoom = clampZoom(cam.zoom / 1.2); clampCamera(); });
-  el('btnHowTo').addEventListener('click', () => el('howto').classList.remove('hidden'));
-  el('btnHowTo2').addEventListener('click', () => el('howto').classList.remove('hidden'));
-  el('btnCloseHow').addEventListener('click', () => el('howto').classList.add('hidden'));
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && gameState === 'playing') togglePause(true);
-  });
 
   boot();
 })();
