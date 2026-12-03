@@ -32,7 +32,7 @@
       sessionStorage.removeItem('opao.coi.migrate');
     }
     // 预先安装 Changed 专用隔离 SW，进入游戏时不用再刷新
-    navigator.serviceWorker.register('/games/changed/coi-serviceworker.js', { scope: '/games/changed/' })
+    navigator.serviceWorker.register('/games/changed/coi-sw-v2.js', { scope: '/games/changed/' })
       .catch(function () {});
   })();
 </script>

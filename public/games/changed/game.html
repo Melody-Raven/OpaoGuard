@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Changed</title>
+<link rel="stylesheet" crossorigin href="./assets/index-lP0ZUypO.css">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #000; font-family: Roboto, sans-serif; color: #fff; }
+  #spinner-target { position: fixed !important; inset: 0 !important; z-index: 2; pointer-events: none !important; }
+  #progressbar-target { pointer-events: none !important; }
+  #user-activation-prompt {
+    pointer-events: auto !important;
+    cursor: pointer;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    display: none;
+    color: #fff;
+  }
+  #user-activation-prompt.show {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-size: 64px;
+    background: rgba(0, 0, 0, .45);
+  }
+  #user-activation-prompt.show::after {
+    content: '点击屏幕开始游戏';
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, .85);
+  }
+  #nostalgist-canvas {
+    position: fixed !important;
+    left: 0 !important; top: 0 !important;
+    width: 100% !important; height: 100% !important;
+    z-index: 1;
+  }
+  #gamepad-target { position: fixed !important; inset: 0 !important; z-index: 3 !important; pointer-events: none !important; }
+  #gamepad-target > * { pointer-events: auto !important; }
+  canvas { outline: none !important; }
+  body.nopad #gamepad-target { display: none !important; }
+</style>
+</head>
+<body>
+<div id="spinner-target">
+  <div id="progressbar-target" style="display: none; width: 70px; height: 70px; margin: 40vh auto 0"></div>
+  <p id="user-activation-prompt">▶</p>
+</div>
+<canvas id="nostalgist-canvas" width="1000" height="852"></canvas>
+<div id="gamepad-target"></div>
+
+<script>
+  (function () {
+    function size() {
+      var w = Math.max(1, window.innerWidth);
+      var h = Math.max(1, window.innerHeight);
+      document.querySelectorAll('canvas').forEach(function (cv) {
+        cv.style.position = 'fixed';
+        cv.style.left = '0px';
+        cv.style.top = '0px';
+        cv.style.width = w + 'px';
+        cv.style.height = h + 'px';
+        cv.style.zIndex = '1';
+        if (cv.id === 'nostalgist-canvas') { cv.width = w; cv.height = h; }
+      });
+    }
+    size();
+    window.addEventListener('resize', size);
+    new MutationObserver(size).observe(document.body, { childList: true, subtree: true });
+  })();
+
+  (function () {
+    var settings = {};
+    try { settings = JSON.parse(localStorage.getItem('opao.settings.v1') || '{}'); } catch (e) {}
+    var state = {
+      volume: typeof settings.volume === 'number' ? settings.volume : 70,
+      muted: !!settings.muted
+    };
+    if (settings.touchPad === false) document.body.classList.add('nopad');
+    var contexts = [];
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && window.AudioNode) {
+      var origConnect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (dest) {
+        try {
+          if (dest && dest instanceof AudioDestinationNode) {
+            var ctx = dest.context;
+            if (!ctx.__opaoGain) {
+              var gain = ctx.createGain();
+              gain.__opaoGain = true;
+              gain.gain.value = state.muted ? 0 : state.volume / 100;
+              origConnect.call(gain, dest);
+              ctx.__opaoGain = gain;
+              contexts.push(ctx);
+            }
+            if (this !== ctx.__opaoGain) return origConnect.call(this, ctx.__opaoGain);
+          }
+        } catch (e) {}
+        return origConnect.apply(this, arguments);
+      };
+    }
+    window.__opao = {
+      setVolume: function (v) { state.volume = Math.max(0, Math.min(100, Number(v) || 0)); apply(); },
+      setMuted: function (m) { state.muted = !!m; apply(); },
+      setPadVisible: function (v) { document.body.classList.toggle('nopad', !v); },
+      state: function () {
+        var ctx = contexts[0];
+        return { volume: state.volume, muted: state.muted, contexts: contexts.length, gain: ctx && ctx.__opaoGain ? ctx.__opaoGain.gain.value : null };
+      }
+    };
+    function apply() {
+      contexts.forEach(function (ctx) { if (ctx.__opaoGain) ctx.__opaoGain.gain.value = state.muted ? 0 : state.volume / 100; });
+    }
+  })();
+
+  (function () {
+    if (!window.fetch || !window.caches) return;
+    var CACHE = 'opao-changed-v1';
+    var SUFFIX = ['/mkxp-z_libretro.wasm', '/mkxp-z_libretro.js', '/changed.mkxpz'];
+    var orig = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      var url;
+      try { url = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href); }
+      catch (e) { return orig(input, init); }
+      if (url.origin !== location.origin) return orig(input, init);
+      var matched = false;
+      for (var i = 0; i < SUFFIX.length; i++) {
+        if (url.pathname.slice(-SUFFIX[i].length) === SUFFIX[i]) { matched = true; break; }
+      }
+      if (!matched) return orig(input, init);
+      var method = (init && init.method) || (input && input.method) || 'GET';
+      if (method !== 'GET') return orig(input, init);
+      return caches.open(CACHE).catch(function () { return null; }).then(function (cache) {
+        if (!cache) return orig(input, init);
+        return cache.match(url.pathname).then(function (hit) {
+          if (hit) return hit;
+          return orig(input, init).then(function (res) {
+            if (res && res.ok) { try { cache.put(url.pathname, res.clone()); } catch (e) {} }
+            return res;
+          });
+        });
+      });
+    };
+  })();
+
+  (function () {
+    var p = document.getElementById('user-activation-prompt');
+    if (!p) return;
+    function sync() {
+      var d = p.style.display;
+      p.classList.toggle('show', d !== '' && d !== 'none');
+    }
+    new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] });
+    sync();
+  })();
+</script>
+
+<script type="module" crossorigin src="./assets/index-CcqBw8We.js"></script>
+</body>
+</html>

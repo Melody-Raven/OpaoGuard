@@ -1,488 +1,354 @@
 <!DOCTYPE html>
-<html lang="zh-CN" style="height: 100%">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#000000">
-<title>Changed</title>
-<link rel="stylesheet" crossorigin href="./assets/index-lP0ZUypO.css">
-<script>window.coi = { coepCredentialless: function () { return true; }, quiet: true };</script>
-<script src="./coi-serviceworker.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#212121">
+<title>Changed · Opao Games</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="stylesheet" href="/games/assets/css/portal.css?v=17">
 <style>
-  html, body { height: 100%; margin: 0; overflow: hidden; background: #000; font-family: Roboto, sans-serif; color: #fff; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  .shell { height: 100%; }
 
-  /* 游戏页顶栏（返回游戏库 / 标题 / 设置） */
-  #cgBar {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    padding: 0 10px;
-    background: #212121;
-    box-shadow: 0 2px 4px rgba(0,0,0,.3);
-    z-index: 10;
-  }
-  .cg-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: #abc7ff;
-    font-size: 14px;
-    text-decoration: none;
-    padding: 6px 8px;
-    border-radius: 3px;
-  }
-  .cg-back:hover { background: rgba(255,255,255,.08); text-decoration: none; }
-  .cg-title { flex: 1; font-size: 16px; font-weight: 600; margin-left: 6px; }
+  /* 下载进度 */
+  .dlBox { margin-top: 18px; max-width: 520px; }
+  .dlBar { height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.12); }
+  .dlBar i { display: block; height: 100%; width: 0; background: #abc7ff; transition: width .2s; }
+  .dlNote { font-size: 12px; line-height: 1.7; color: var(--dim); margin: 8px 0 0; }
+  .btn[disabled] { opacity: .55; cursor: default; }
 
-  /* 画布铺满顶栏以下区域 */
-  #nostalgist-canvas {
-    position: fixed !important;
-    left: 0 !important;
-    top: 48px !important;
-    width: 100% !important;
-    height: calc(100% - 48px) !important;
-    z-index: 1;
-  }
-  #spinner-target {
-    position: fixed !important;
-    inset: 48px 0 0 0 !important;
-    z-index: 2;
-    pointer-events: none !important;
-  }
-  #progressbar-target { pointer-events: none !important; }
-  #user-activation-prompt {
-    pointer-events: auto !important;
-    cursor: pointer;
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    display: none;
-    color: #fff;
-  }
-  #user-activation-prompt.show {
-    display: flex !important;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    font-size: 64px;
-    background: rgba(0, 0, 0, .45);
-  }
-  #user-activation-prompt.show::after {
-    content: '点击屏幕开始游戏';
-    font-size: 16px;
-    letter-spacing: 1px;
-    color: rgba(255, 255, 255, .85);
-  }
-
-  /* 触摸手柄必须在画布之上 */
-  #gamepad-target {
-    position: fixed !important;
-    inset: 48px 0 0 0 !important;
-    z-index: 3 !important;
-    pointer-events: none !important;
-  }
-  #gamepad-target > * { pointer-events: auto !important; }
-  canvas { outline: none !important; }
-  body.nopad #gamepad-target { display: none !important; }
-
-  /* 顶部一排按钮 */
-  #gamepad-save-state, #gamepad-load-state,
-  #gamepad-fast-forward, #gamepad-slow-motion { top: 16px !important; }
-
-  /* 加载时的游戏主页 / 下载提示 */
-  #opao-home {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: calc(48px + 5vh);
-    display: flex;
-    justify-content: center;
-    z-index: 4;
-    pointer-events: none;
-    transition: opacity .4s;
-  }
-  #opao-home.hide { opacity: 0; }
-  .oh-card {
-    width: min(540px, 88vw);
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    padding: 14px 18px;
-    background: rgba(18, 18, 18, .9);
-    border: 1px solid rgba(255, 255, 255, .14);
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
-  }
-  .oh-card img { width: 120px; height: 68px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
-  .oh-card h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
-  .oh-card p { font-size: 12px; line-height: 1.6; margin: 0; color: rgba(255, 255, 255, .72); }
-
-  /* 设置 / 缓存管理 */
-  #opaoGear {
-    width: 36px;
-    height: 36px;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    color: #fff;
-    font-size: 18px;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  #opaoGear:hover { background: rgba(255,255,255,.08); }
-  #opaoPanel {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, .55);
-  }
-  #opaoPanel.open { display: flex; }
-  .op-card {
-    width: min(460px, 92vw);
-    max-height: 86vh;
-    overflow-y: auto;
-    background: #212121;
-    color: #fff;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, .6);
-  }
-  .op-card h2 { font-size: 18px; margin: 0 0 16px; font-weight: 600; }
-  .op-sec { border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 14px; margin-top: 14px; }
-  .op-sec:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
-  .op-sec h3 { font-size: 14px; margin: 0 0 10px; color: rgba(255, 255, 255, .8); font-weight: 500; }
-  .op-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-size: 14px; }
-  .op-row small { display: block; font-size: 11px; color: rgba(255, 255, 255, .55); margin-top: 2px; }
-  .op-row input[type=range] { flex: 1; accent-color: #abc7ff; }
-  .op-val { font-size: 12px; color: rgba(255, 255, 255, .7); width: 42px; text-align: right; }
-  .op-btn { border: 0; border-radius: 4px; padding: 8px 14px; font-size: 13px; cursor: pointer; background: #3a3a3a; color: #fff; }
-  .op-btn.danger { background: rgba(244, 67, 54, .18); color: #ff8a80; border: 1px solid rgba(244, 67, 54, .4); }
-  .op-btn.primary { background: #abc7ff; color: #111; }
-  .op-note { font-size: 11px; color: rgba(255, 255, 255, .55); margin: 8px 0 0; }
-  .op-close { width: 100%; margin-top: 18px; }
-  .op-switch { position: relative; width: 46px; height: 26px; flex: 0 0 auto; }
-  .op-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; z-index: 2; cursor: pointer; }
-  .op-switch i { position: absolute; inset: 4px 0; background: rgba(255, 255, 255, .25); border-radius: 13px; transition: .2s; }
-  .op-switch i::after { content: ''; position: absolute; left: 3px; top: -4px; width: 26px; height: 26px; border-radius: 50%; background: #bdbdbd; transition: .2s; }
-  .op-switch input:checked + i { background: rgba(171, 199, 255, .5); }
-  .op-switch input:checked + i::after { left: 21px; background: #abc7ff; }
+  /* 游戏画面 */
+  .gameView { display: none; position: absolute; inset: 0; background: #000; overflow: hidden; }
+  .gameView iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+  .main.gameMode { overflow: hidden; }
+  .main.gameMode .mainInner { display: none; }
+  .main.gameMode .gameView { display: block; }
 </style>
+<script>
+  // 只在这个页面开启跨源隔离：注册失败或浏览器不支持时最多刷新一次，不会循环
+  (function () {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    if (window.crossOriginIsolated && navigator.serviceWorker.controller) return;
+    function reloadOnce() {
+      var n = 0;
+      try { n = Number(sessionStorage.getItem('opao.changed.swreload') || 0); } catch (e) {}
+      if (n >= 1) return;
+      try { sessionStorage.setItem('opao.changed.swreload', '1'); } catch (e) {}
+      location.reload();
+    }
+    // 清理旧版本注册，避免旧脚本残留造成重复刷新
+    navigator.serviceWorker.getRegistrations().then(function (list) {
+      list.forEach(function (r) {
+        if (r.scope === location.origin + '/games/changed/' && (!r.active || r.active.scriptURL.indexOf('coi-sw-v2.js') < 0)) {
+          r.unregister().catch(function () {});
+        }
+      });
+    }).catch(function () {});
+    navigator.serviceWorker.register('./coi-sw-v2.js', { scope: './' }).then(function (reg) {
+      if (navigator.serviceWorker.controller) return;
+      if (reg.active) { reloadOnce(); return; }
+      reg.addEventListener('updatefound', function () {
+        var w = reg.installing;
+        if (!w) return;
+        w.addEventListener('statechange', function () {
+          if (w.state === 'activated') reloadOnce();
+        });
+      });
+    }).catch(function () {});
+  })();
+</script>
 </head>
-<body style="height: 100%; overflow: hidden; background-color: #000;">
+<body>
+<div class="shell">
 
-<header id="cgBar">
-  <a class="cg-back" href="/games/">← 游戏库</a>
-  <div class="cg-title">Changed</div>
-  <button id="opaoGear" title="设置与缓存">⚙</button>
+<header class="appbar">
+  <a class="brand" href="/games/">
+    <img src="/logo.png" alt="">
+    <span>Opao Games Portal</span>
+  </a>
+  <div class="spacer"></div>
+  <button class="abtn" id="homeBtn" style="display:none">主页</button>
+  <a class="abtn" href="/games/">游戏库</a>
 </header>
 
-<div id="spinner-target">
-  <div id="progressbar-target" style="display: none; width: 70px; height: 70px; margin: 40vh auto 0"></div>
-  <p id="user-activation-prompt">▶</p>
-</div>
-<canvas id="nostalgist-canvas" width="1000" height="852"></canvas>
-<div id="gamepad-target"></div>
+<main class="main" id="mainArea">
+  <div class="mainInner detailInner">
+    <div class="detailTop">
+      <img class="cover" src="/games/assets/img/changed-cover.jpg" alt="Changed">
+      <div class="info">
+        <h1>Changed</h1>
+        <p class="desc">RPG Maker VX 制作的冒险游戏。在被未知液体改造身体后，于封闭的研究所中探索、躲避危险并寻找出路。</p>
+        <div class="btns">
+          <button class="btn contained lg" id="mainBtn">下载</button>
+        </div>
+        <div class="dlBox">
+          <div class="dlBar"><i id="dlFill"></i></div>
+          <p class="dlNote" id="dlNote">正在检查本地缓存…</p>
+        </div>
+      </div>
+    </div>
 
-<div id="opao-home">
-  <div class="oh-card">
-    <img src="/games/assets/img/changed-cover.jpg" alt="">
-    <div>
-      <h1>Changed</h1>
-      <p>RPG Maker VX 冒险游戏。首次进入会自动下载引擎与游戏包（约 82MB），完成即开始游戏；之后从本地缓存启动。</p>
+    <div class="detailBody">
+      <ul class="sideTabs">
+        <li><button class="active" data-tab="tabSettings">设置</button></li>
+        <li><button data-tab="tabDownload">下载</button></li>
+        <li><button data-tab="tabSave">存档</button></li>
+      </ul>
+      <div class="tabContent">
+        <div class="tabpane active" id="tabSettings">
+          <div class="settingsSection">
+            <h3>声音</h3>
+            <div class="row">
+              <span class="label">游戏音量<small>对音乐、音效整体生效</small></span>
+              <div class="rangeWrap">
+                <input class="range" id="setVolume" type="range" min="0" max="100" step="1">
+                <span class="rangeval" id="volumeVal">70%</span>
+              </div>
+            </div>
+            <div class="row">
+              <span class="label">静音<small>关闭全部游戏声音</small></span>
+              <label class="switch"><input type="checkbox" id="setMuted"><span class="track"></span><span class="thumb"></span></label>
+            </div>
+          </div>
+          <hr class="sep">
+          <div class="settingsSection">
+            <h3>操作</h3>
+            <div class="row">
+              <span class="label">显示触屏按键<small>手机 / 平板上的方向键与 A、B、C 按钮</small></span>
+              <label class="switch"><input type="checkbox" id="setPad"><span class="track"></span><span class="thumb"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabpane" id="tabDownload">
+          <div class="settingsSection">
+            <h3>下载与缓存</h3>
+            <div class="row">
+              <span class="label">已缓存数据<small>引擎 + 游戏包</small></span>
+              <span id="cacheSize">0 MB</span>
+            </div>
+            <div class="row">
+              <span class="label">重新下载<small>清除本地缓存后，下次进入会重新下载约 82MB</small></span>
+              <button class="btn outlined small" id="btnClear">清除缓存</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabpane" id="tabSave">
+          <div class="settingsSection">
+            <h3>存档说明</h3>
+            <p class="note">Changed 使用游戏内自带的存档系统：在游戏菜单里选择「存档」写入浏览器本地存储，下次进入时读取。</p>
+            <p class="note">触屏模式下也可以使用画面上的 SAVE STATE / LOAD STATE 按钮快速保存或读取即时存档。</p>
+            <p class="note">存档仅保存在当前浏览器中，清除浏览器数据会同时清除存档，请注意备份。</p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-</div>
-<div id="opaoPanel">
-  <div class="op-card">
-    <h2>Changed · 设置与缓存</h2>
-    <div class="op-sec">
-      <h3>下载与缓存</h3>
-      <div class="op-row"><span>已缓存数据</span><b id="opCacheSize">计算中…</b></div>
-      <button id="opClearCache" class="op-btn danger" style="margin-top:10px">清除缓存</button>
-      <p class="op-note">清除后下次进入需要重新下载（约 82MB）。</p>
-    </div>
-    <div class="op-sec">
-      <h3>声音</h3>
-      <div class="op-row">
-        <span>音量</span>
-        <input id="opVolume" type="range" min="0" max="100" step="1">
-        <span class="op-val" id="opVolVal">70%</span>
-      </div>
-      <div class="op-row">
-        <span>静音</span>
-        <label class="op-switch"><input id="opMuted" type="checkbox"><i></i></label>
-      </div>
-    </div>
-    <div class="op-sec">
-      <h3>操作</h3>
-      <div class="op-row">
-        <span>显示触屏按键<small>方向键与 A / B / C</small></span>
-        <label class="op-switch"><input id="opPad" type="checkbox"><i></i></label>
-      </div>
-    </div>
-    <button id="opClose" class="op-btn primary op-close">关闭</button>
+
+  <div class="gameView" id="gameView">
+    <iframe id="gameFrame" title="Changed" allow="autoplay; fullscreen" allowfullscreen></iframe>
   </div>
+</main>
+
 </div>
 
 <script>
-  // 在 Emscripten 启动前确定画布尺寸（铺满 iframe）
+  // 页面逻辑：下载 → 开始游戏 / 设置 / 缓存
   (function () {
-    function size() {
-      var w = Math.max(1, window.innerWidth);
-      var h = Math.max(1, window.innerHeight - 48);
-      document.querySelectorAll('canvas').forEach(function (cv) {
-        cv.style.position = 'fixed';
-        cv.style.left = '0px';
-        cv.style.top = '48px';
-        cv.style.width = w + 'px';
-        cv.style.height = h + 'px';
-        cv.style.zIndex = '1';
-        if (cv.id === 'nostalgist-canvas') { cv.width = w; cv.height = h; }
-      });
-    }
-    size();
-    window.addEventListener('resize', size);
-    new MutationObserver(size).observe(document.body, { childList: true, subtree: true });
-  })();
-</script>
-
-<script>
-  // 音量桥接：在游戏音频链路上插入主增益，供游戏内设置面板实时调节
-  (function () {
-    var settings = {};
-    try { settings = JSON.parse(localStorage.getItem('opao.settings.v1') || '{}'); } catch (e) {}
-    var state = {
-      volume: typeof settings.volume === 'number' ? settings.volume : 70,
-      muted: !!settings.muted
-    };
-    var contexts = [];
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (AC && window.AudioNode) {
-      var origConnect = AudioNode.prototype.connect;
-      AudioNode.prototype.connect = function (dest) {
-        try {
-          if (dest && dest instanceof AudioDestinationNode) {
-            var ctx = dest.context;
-            if (!ctx.__opaoGain) {
-              var gain = ctx.createGain();
-              gain.__opaoGain = true;
-              gain.gain.value = state.muted ? 0 : state.volume / 100;
-              origConnect.call(gain, dest);
-              ctx.__opaoGain = gain;
-              contexts.push(ctx);
-            }
-            if (this !== ctx.__opaoGain) {
-              return origConnect.call(this, ctx.__opaoGain);
-            }
-          }
-        } catch (e) {}
-        return origConnect.apply(this, arguments);
-      };
-    }
-    function apply() {
-      contexts.forEach(function (ctx) {
-        if (ctx.__opaoGain) ctx.__opaoGain.gain.value = state.muted ? 0 : state.volume / 100;
-      });
-    }
-    window.__opao = {
-      setVolume: function (v) { state.volume = Math.max(0, Math.min(100, Number(v) || 0)); apply(); },
-      setMuted: function (m) { state.muted = !!m; apply(); },
-      isReady: function () { return !!contexts.length; },
-      state: function () {
-        var ctx = contexts[0];
-        return {
-          volume: state.volume,
-          muted: state.muted,
-          contexts: contexts.length,
-          gain: ctx && ctx.__opaoGain ? ctx.__opaoGain.gain.value : null
-        };
-      }
-    };
-  })();
-</script>
-
-<script>
-  // 游戏文件本地缓存：首次下载后写入 Cache Storage，之后直接从缓存启动；
-  // 可在设置面板里查看占用和清除。
-  (function () {
-    if (!window.fetch || !window.caches) return;
     var CACHE = 'opao-changed-v1';
-    var SUFFIX = ['/mkxp-z_libretro.wasm', '/mkxp-z_libretro.js', '/changed.mkxpz'];
-    var orig = window.fetch.bind(window);
+    var FILES = [
+      { path: './mkxp-z_libretro.js', size: 258192 },
+      { path: './mkxp-z_libretro.wasm', size: 42540998 },
+      { path: './changed.mkxpz', size: 40742851 }
+    ];
+    var TOTAL = FILES.reduce(function (a, f) { return a + f.size; }, 0);
+    var state = 'checking';
+    var started = false;
+    document.getElementById('homeBtn').addEventListener('click', function () { location.reload(); });
+    var main = document.getElementById('mainArea');
+    var mainBtn = document.getElementById('mainBtn');
+    var dlFill = document.getElementById('dlFill');
+    var dlNote = document.getElementById('dlNote');
+    var cacheSizeEl = document.getElementById('cacheSize');
 
-    window.fetch = function (input, init) {
-      var url;
-      try {
-        url = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href);
-      } catch (e) { return orig(input, init); }
-      if (url.origin !== location.origin) return orig(input, init);
-      var matched = false;
-      for (var i = 0; i < SUFFIX.length; i++) {
-        if (url.pathname.slice(-SUFFIX[i].length) === SUFFIX[i]) { matched = true; break; }
-      }
-      if (!matched) return orig(input, init);
-      var method = (init && init.method) || (input && input.method) || 'GET';
-      if (method !== 'GET') return orig(input, init);
+    function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
 
-      var force = false;
-      try {
-        var t = Number(localStorage.getItem('opao.changed.forceReload') || 0);
-        force = t > 0 && Date.now() - t < 300000;
-      } catch (e) {}
-
-      return caches.open(CACHE).catch(function () { return null; }).then(function (cache) {
-        if (cache && !force) {
-          return cache.match(url.pathname).then(function (hit) {
-            if (hit) return hit;
-            return load(cache);
-          }).catch(function () { return load(cache); });
-        }
-        return load(cache);
-      });
-
-      function load(cache) {
-        var opt = {};
-        if (init) for (var k in init) opt[k] = init[k];
-        if (force) opt.cache = 'reload';
-        return orig(input, opt).then(function (res) {
-          if (cache && res && res.ok && res.clone) {
-            try { cache.put(url.pathname, res.clone()).catch(function () {}); } catch (e) {}
-          }
-          return res;
-        });
-      }
-    };
-  })();
-</script>
-
-<script>
-  // "点击开始"提示：引擎等待用户激活时显示为全屏可点提示
-  (function () {
-    var p = document.getElementById('user-activation-prompt');
-    if (!p) return;
-    function sync() {
-      var d = p.style.display;
-      p.classList.toggle('show', d !== '' && d !== 'none');
+    function setProgress(bytes) {
+      var pct = TOTAL ? Math.min(100, Math.round(bytes / TOTAL * 100)) : 0;
+      dlFill.style.width = pct + '%';
+      dlNote.textContent = '下载中 ' + pct + '% · ' + mb(bytes) + ' / ' + mb(TOTAL);
+      mainBtn.textContent = '下载中 ' + pct + '%';
+      mainBtn.disabled = true;
     }
-    new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] });
-    sync();
-  })();
-</script>
 
-<script>
-  // 游戏内设置与缓存管理
-  (function () {
+    function setReady() {
+      state = 'ready';
+      dlFill.style.width = '100%';
+      dlNote.textContent = '已下载完成，点击「开始游戏」进入。';
+      mainBtn.textContent = '开始游戏';
+      mainBtn.disabled = false;
+    }
+
+    function setError(msg) {
+      state = 'error';
+      dlNote.textContent = '下载失败：' + msg + '，点击按钮重试。';
+      mainBtn.textContent = '重试下载';
+      mainBtn.disabled = false;
+    }
+
+    async function cacheInfo() {
+      var have = 0, bytes = 0;
+      if (!window.caches) return { have: 0, bytes: 0 };
+      var cache = await caches.open(CACHE).catch(function () { return null; });
+      if (!cache) return { have: 0, bytes: 0 };
+      for (var i = 0; i < FILES.length; i++) {
+        var key = new URL(FILES[i].path, location.href).pathname;
+        var res = await cache.match(key).catch(function () { return null; });
+        if (res) {
+          have++;
+          bytes += Number(res.headers.get('Content-Length') || 0) || FILES[i].size;
+        }
+      }
+      return { have: have, bytes: bytes };
+    }
+
+    async function refreshCacheSize() {
+      var info = await cacheInfo();
+      cacheSizeEl.textContent = info.bytes ? mb(info.bytes) : '0 MB';
+      return info;
+    }
+
+    async function download() {
+      state = 'downloading';
+      mainBtn.disabled = true;
+      var cache = window.caches ? await caches.open(CACHE).catch(function () { return null; }) : null;
+      var info = await cacheInfo();
+      var done = info.bytes;
+      setProgress(done);
+
+      for (var i = 0; i < FILES.length; i++) {
+        var f = FILES[i];
+        var key = new URL(f.path, location.href).pathname;
+        if (cache) {
+          var exist = await cache.match(key).catch(function () { return null; });
+          if (exist) continue;
+        }
+        var res;
+        try { res = await fetch(f.path, { cache: 'reload' }); }
+        catch (e) { setError('网络错误'); return; }
+        if (!res.ok) { setError('HTTP ' + res.status); return; }
+        try {
+          if (res.body && res.body.tee) {
+            var parts = res.body.tee();
+            var put = cache ? cache.put(key, new Response(parts[1], { status: 200, headers: res.headers })).catch(function () {}) : Promise.resolve();
+            var reader = parts[0].getReader();
+            var got = 0;
+            while (true) {
+              var chunk = await reader.read();
+              if (chunk.done) break;
+              got += chunk.value.byteLength;
+              setProgress(done + got);
+            }
+            await put;
+            done += got;
+          } else {
+            var buf = await res.arrayBuffer();
+            if (cache) {
+              await cache.put(key, new Response(buf, { status: 200, headers: res.headers })).catch(function () {});
+            }
+            done += buf.byteLength;
+          }
+        } catch (e) { setError('写入缓存失败'); return; }
+        setProgress(done);
+      }
+
+      await refreshCacheSize();
+      setReady();
+    }
+
+    function startGame() {
+      if (started) return;
+      if (!window.crossOriginIsolated) {
+        dlNote.textContent = '当前浏览器无法启用隔离模式，请刷新页面或更换 Chrome / Edge 后再试。';
+        return;
+      }
+      started = true;
+      state = 'playing';
+      document.getElementById('homeBtn').style.display = 'inline-flex';
+      main.classList.add('gameMode');
+      var frame = document.getElementById('gameFrame');
+      var url = new URL('./game.html', location.href).href;
+      // 写入引擎的一次性标记，避免它在 iframe 里再次刷新
+      try { sessionStorage.setItem('nostalgist status for mkxp-z @ ' + url, 'ready'); } catch (e) {}
+      if (frame.getAttribute('src') !== url) frame.src = url;
+      try { frame.contentWindow.focus(); } catch (e) {}
+    }
+
+    mainBtn.addEventListener('click', function () {
+      if (state === 'ready') startGame();
+      else if (state === 'error') download();
+    });
+
+    document.getElementById('gameFrame').addEventListener('load', function () {
+      try { this.contentWindow.focus(); } catch (e) {}
+    });
+
+    // 设置
     var KEY = 'opao.settings.v1';
-    var s = {};
-    try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-    var volume = typeof s.volume === 'number' ? s.volume : 70;
-    var muted = !!s.muted;
-    var touchPad = s.touchPad !== false;
-
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+    var volume = typeof st.volume === 'number' ? st.volume : 70;
+    var muted = !!st.muted;
+    var touchPad = st.touchPad !== false;
+    var vol = document.getElementById('setVolume');
+    var volVal = document.getElementById('volumeVal');
+    var mutedEl = document.getElementById('setMuted');
+    var padEl = document.getElementById('setPad');
     function save() {
       try { localStorage.setItem(KEY, JSON.stringify({ volume: volume, muted: muted, touchPad: touchPad })); } catch (e) {}
     }
-    function applyPad() { document.body.classList.toggle('nopad', !touchPad); }
-
-    var panel = document.getElementById('opaoPanel');
-    var gear = document.getElementById('opaoGear');
-    var vol = document.getElementById('opVolume');
-    var volVal = document.getElementById('opVolVal');
-    var mutedEl = document.getElementById('opMuted');
-    var padEl = document.getElementById('opPad');
-
     function paint() {
       vol.value = volume;
       volVal.textContent = volume + '%';
       mutedEl.checked = muted;
       padEl.checked = touchPad;
+      document.body.classList.toggle('nopad', !touchPad);
+      if (window.__opao) { window.__opao.setVolume(volume); window.__opao.setMuted(muted); }
     }
-    function apply() {
-      if (window.__opao) {
-        window.__opao.setVolume(volume);
-        window.__opao.setMuted(muted);
-      }
-      applyPad();
-    }
+    vol.addEventListener('input', function () { volume = Number(vol.value) | 0; volVal.textContent = volume + '%'; save(); paint(); });
+    mutedEl.addEventListener('change', function () { muted = mutedEl.checked; save(); paint(); });
+    padEl.addEventListener('change', function () { touchPad = padEl.checked; save(); paint(); });
+    paint();
 
-    function cacheSize() {
-      var el = document.getElementById('opCacheSize');
-      if (!window.caches) { el.textContent = '浏览器不支持'; return; }
-      caches.open('opao-changed-v1').then(function (c) {
-        return c.keys().then(function (keys) {
-          return Promise.all(keys.map(function (k) {
-            return c.match(k).then(function (res) {
-              if (!res) return 0;
-              var len = Number(res.headers.get('Content-Length') || 0);
-              if (len) return len;
-              return res.blob().then(function (b) { return b.size; }).catch(function () { return 0; });
-            }).catch(function () { return 0; });
-          }));
-        });
-      }).then(function (sizes) {
-        var total = sizes.reduce(function (a, b) { return a + b; }, 0);
-        el.textContent = total ? (total / 1048576).toFixed(1) + ' MB' : '0 MB';
-      }).catch(function () { el.textContent = '未知'; });
-    }
+    // 标签页
+    document.querySelectorAll('.sideTabs button[data-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.sideTabs button').forEach(function (b) { b.classList.remove('active'); });
+        document.querySelectorAll('.tabpane').forEach(function (p) { p.classList.remove('active'); });
+        btn.classList.add('active');
+        var pane = document.getElementById(btn.dataset.tab);
+        if (pane) pane.classList.add('active');
+        var m = document.querySelector('.main');
+        if (m) m.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
 
-    gear.addEventListener('click', function () {
-      panel.classList.add('open');
-      cacheSize();
-    });
-    document.getElementById('opClose').addEventListener('click', function () {
-      panel.classList.remove('open');
-    });
-    panel.addEventListener('click', function (e) {
-      if (e.target === panel) panel.classList.remove('open');
-    });
-    vol.addEventListener('input', function () {
-      volume = Number(vol.value) | 0;
-      volVal.textContent = volume + '%';
-      save();
-      apply();
-    });
-    mutedEl.addEventListener('change', function () {
-      muted = mutedEl.checked;
-      save();
-      apply();
-    });
-    padEl.addEventListener('change', function () {
-      touchPad = padEl.checked;
-      save();
-      applyPad();
-    });
-    document.getElementById('opClearCache').addEventListener('click', function () {
+    // 清除缓存
+    document.getElementById('btnClear').addEventListener('click', async function () {
       if (!confirm('清除 Changed 的本地缓存？下次进入需要重新下载约 82MB。')) return;
-      try { localStorage.setItem('opao.changed.forceReload', String(Date.now())); } catch (e) {}
-      if (window.caches) caches.delete('opao-changed-v1').catch(function () {});
+      if (window.caches) await caches.delete(CACHE).catch(function () {});
       location.reload();
     });
 
-    // 游戏启动后隐藏加载提示
-    var home = document.getElementById('opao-home');
-    function hideHome() {
-      if (!home) return;
-      home.classList.add('hide');
-      setTimeout(function () { if (home && home.parentNode) home.parentNode.removeChild(home); }, 500);
-    }
-    new MutationObserver(function () {
-      if (document.getElementById('canvas')) hideHome();
-    }).observe(document.body, { childList: true, subtree: true });
-    if (document.getElementById('canvas')) hideHome();
-
-    paint();
-    apply();
+    // 初始化：有缓存直接可玩，否则自动开始下载
+    (async function () {
+      var info = await refreshCacheSize();
+      if (info.have === FILES.length) setReady();
+      else download();
+    })();
   })();
 </script>
-
-<script type="module" crossorigin src="./assets/index-CcqBw8We.js"></script>
 </body>
 </html>

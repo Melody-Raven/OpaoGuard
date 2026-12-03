@@ -29,16 +29,16 @@
    - 加 mkxp-z 核心 wasm（约 43MB），首次进入共需下载约 82MB，之后走缓存
 6. 前端与门户接入
    - Changed 是独立页面：`public/games/changed/`（`/games/changed/`），
-     不再作为 iframe 塞进门户，也没有 `?coi` 模式切换
-   - 页面自带顶栏（← 游戏库 / Changed / 设置）、加载时的游戏简介与下载进度、
-     下载完成后自动进入游戏
-   - 右上角设置面板：缓存占用、清除缓存、音量、静音、触屏按键
-   - 引擎与游戏包通过 fetch 包装写入 Cache Storage（`opao-changed-v1`），
-     清除后下次进入强制重新下载
-   - 跨源隔离由 `changed/coi-serviceworker.js` 负责，Scope 仅 `/games/changed/`；
-     门户与千恋始终保持普通页面，千恋的 2.36GB 缓存/存档不受影响
+     从门户点 Changed 直接跳转到这个页面
+   - 页面界面与千恋同款：封面、简介、开始/下载按钮、设置 / 下载 / 存档标签页
+   - 首次进入自动下载引擎与游戏包并显示进度，完成后点「开始游戏」进入
+   - 下载标签页显示缓存占用并可以清除缓存；清除后下次进入重新下载
+   - 引擎运行在页面内的 `game.html` iframe 中（同源、继承隔离），
+     这样浏览器会给出正常的“点击屏幕开始”激活步骤，不会反复刷新
+   - 跨源隔离由 `changed/coi-sw-v2.js` 负责，Scope 仅 `/games/changed/`，
+     并且只给页面文档加 COOP/COEP；wasm / 游戏包原样透传
    - 门户 `/games/` 只是游戏库：千恋在内容区打开它自己的 v10.html，
-     Changed 直接跳转到 `/games/changed/`；门户不再注册任何全站隔离 SW
+     Changed 跳转到 `/games/changed/`；门户不注册任何全站隔离 SW
 
 ## 已验证
 - [x] 标题画面 / 中文字体
