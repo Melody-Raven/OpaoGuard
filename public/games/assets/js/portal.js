@@ -205,7 +205,7 @@
     if (!main || !frame) return;
     const page = document.querySelector('.page');
     const SRC = {
-      senren: 'https://testr2china.neoorigin.cn/Games/senren/v9.html'
+      senren: 'https://testr2china.neoorigin.cn/Games/senren/v10.html'
     };
     function paint(id) {
       document.querySelectorAll('.gitem').forEach(a => a.classList.remove('selected'));
@@ -215,13 +215,13 @@
         c.classList.toggle('active', !!id && c.dataset.card === id);
       });
     }
-    function open(id, push) {
+    function open(id, push, play) {
       if (!SRC[id]) return;
       if (frame.getAttribute('src') !== SRC[id]) frame.src = SRC[id];
       main.classList.add('gameMode');
-      if (page) page.classList.add('gameMode');
+      if (page) page.classList.toggle('gameMode', !!play);
       paint(id);
-      if (push !== false) history.replaceState(null, '', '#' + id);
+      if (push !== false) history.replaceState(null, '', '#' + (play ? 'play' : id));
       const drawer = document.getElementById('drawer');
       const backdrop = document.getElementById('backdrop');
       if (drawer) drawer.classList.remove('open');
@@ -239,12 +239,19 @@
       const h = e.target.closest('[data-home]');
       if (h) { e.preventDefault(); close(); }
     });
+    window.addEventListener('message', (e) => {
+      if (e.origin !== new URL(SRC.senren).origin) return;
+      if (e.data && e.data.type === 'opao-play') open('senren', true, true);
+    });
     window.addEventListener('hashchange', () => {
       const id = location.hash.replace(/^#/, '');
-      if (id) open(id, false); else close(false);
+      if (id === 'play') open('senren', false, true);
+      else if (id) open(id, false, false);
+      else close(false);
     });
     const initial = location.hash.replace(/^#/, '');
-    if (initial) open(initial, false);
+    if (initial === 'play') open('senren', false, true);
+    else if (initial) open(initial, false, false);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
