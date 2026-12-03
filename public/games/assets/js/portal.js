@@ -205,7 +205,8 @@
     if (!main || !frame) return;
     const page = document.querySelector('.page');
     const SRC = {
-      senren: 'https://testr2china.neoorigin.cn/Games/senren/v10.html'
+      senren: 'https://testr2china.neoorigin.cn/Games/senren/v10.html',
+      changed: '/games/coi/play.html'
     };
     function paint(id) {
       document.querySelectorAll('.gitem').forEach(a => a.classList.remove('selected'));
@@ -217,6 +218,9 @@
     }
     function open(id, push, play) {
       if (!SRC[id]) return;
+      // Changed 的引擎需要跨源隔离，不能在普通页面里直接 iframe：
+      // 跳到同样外观的隔离播放页，仍然在当前标签内打开。
+      if (id === 'changed') { location.href = SRC.changed; return; }
       if (frame.getAttribute('src') !== SRC[id]) frame.src = SRC[id];
       main.classList.add('gameMode');
       if (page) page.classList.toggle('gameMode', !!play);

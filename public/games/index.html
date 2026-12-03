@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#212121">
 <title>Opao Games Portal</title>
 <link rel="icon" type="image/png" href="/logo.png">
-<link rel="stylesheet" href="assets/css/portal.css?v=13">
+<link rel="stylesheet" href="assets/css/portal.css?v=14">
 </head>
 <body>
 <div class="shell">
@@ -39,6 +39,12 @@
         <a class="gitem" id="navSenren" href="#senren" data-game="senren">
           <span class="ico"><img src="assets/img/senren-thumb.jpg" alt="千恋＊万花"></span>
           <span class="txt"><span class="nm">千恋＊万花</span><span class="sub">默认 · 完整版</span></span>
+        </a>
+      </li>
+      <li>
+        <a class="gitem" id="navChanged" href="#changed" data-game="changed">
+          <span class="ico"><img src="assets/img/changed-thumb.jpg" alt="Changed"></span>
+          <span class="txt"><span class="nm">Changed</span><span class="sub">完整版 · RPG Maker VX</span></span>
         </a>
       </li>
       <li>
@@ -98,7 +104,7 @@
         <section class="sec mobileGames">
           <h2>游戏</h2>
           <div class="divider"></div>
-          <p class="gameHint">点击卡片会在当前面板直接打开，进入千恋＊万花完整版；首次进入需要下载 2.36GB，之后走浏览器缓存。</p>
+          <p class="gameHint">点击卡片会在当前页面直接打开。千恋＊万花首次进入需要下载 2.36GB；Changed 首次下载约 82MB（引擎 43MB + 游戏包 39MB）。两者之后都走浏览器缓存。</p>
           <div class="gameGrid">
             <a class="mcard default" href="#senren" data-game="senren" data-card="senren">
               <span class="badge rec">默认 · 完整版</span>
@@ -106,6 +112,14 @@
               <div class="mbody">
                 <div class="mtitle">千恋＊万花 · 完整版</div>
                 <div class="msub">SENREN BANKA · Kirikiri Web / 首次下载 2.36GB</div>
+              </div>
+            </a>
+            <a class="mcard" href="#changed" data-game="changed" data-card="changed">
+              <span class="badge">NEW · 移植</span>
+              <img class="mcover" src="assets/img/changed-cover.jpg" alt="Changed">
+              <div class="mbody">
+                <div class="mtitle">Changed</div>
+                <div class="msub">RPG Maker VX · WebAssembly 移植 / 首次下载约 82MB</div>
               </div>
             </a>
           </div>
@@ -129,6 +143,6 @@
 </div>
 
 </div>
-<script src="assets/js/portal.js?v=13"></script>
+<script src="assets/js/portal.js?v=14"></script>
 </body>
 </html>
