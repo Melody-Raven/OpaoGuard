@@ -205,7 +205,8 @@
     if (!main || !frame) return;
     const page = document.querySelector('.page');
     const SRC = {
-      senren: 'https://testr2china.neoorigin.cn/Games/senren/v10.html'
+      senren: 'https://testr2china.neoorigin.cn/Games/senren/v10.html',
+      changed: '/games/changed/'
     };
     function paint(id) {
       document.querySelectorAll('.gitem').forEach(a => a.classList.remove('selected'));
@@ -217,6 +218,12 @@
     }
     function open(id, push, play) {
       if (!SRC[id]) return;
+      // Changed 需要跨源隔离（SharedArrayBuffer），必须作为顶层页面在新标签页打开
+      if (id === 'changed') {
+        const win = window.open(SRC[id], '_blank');
+        if (!win) location.href = SRC[id];
+        return;
+      }
       if (frame.getAttribute('src') !== SRC[id]) frame.src = SRC[id];
       main.classList.add('gameMode');
       if (page) page.classList.toggle('gameMode', !!play);
