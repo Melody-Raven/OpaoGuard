@@ -6,36 +6,34 @@
 <meta name="theme-color" content="#212121">
 <title>Opao Games Portal</title>
 <link rel="icon" type="image/png" href="/logo.png">
-<link rel="stylesheet" href="assets/css/portal.css?v=16">
+<link rel="stylesheet" href="assets/css/portal.css?v=17">
 <script>
-  // Changed 的 wasm 引擎需要跨源隔离；千恋必须留在普通页面，否则它的
-  // Cache Storage（2.36GB 资源缓存）与本地存档会变成一次性的。
-  // 同一个门户：普通模式不加隔离头，只有 ?coi=1 的页面注册并启用隔离。
+  // 全站不再开启跨源隔离（否则千恋的 2.36GB 缓存/存档会失效）。
+  // Changed 是独立页面（/games/changed/），由它自己的 Service Worker 开启隔离。
   (function () {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-    var isCoi = new URLSearchParams(location.search).get('coi') === '1';
-    if (isCoi) {
-      window.coi = { coepCredentialless: function () { return true; }, quiet: true };
-      var s = document.createElement('script');
-      s.src = 'coi-serviceworker.min.js';
-      document.head.appendChild(s);
-      return;
-    }
-    // 普通门户：确保 Service Worker 已安装并触发更新（它不会给普通页面加隔离头）
-    navigator.serviceWorker.register('coi-serviceworker.min.js').catch(function () {});
-    // 旧版 SW 曾给所有 /games/ 页面加隔离头，导致千恋被拦截：更新后自动刷新一次
+    var origin = location.origin;
+    navigator.serviceWorker.getRegistrations().then(function (list) {
+      list.forEach(function (r) {
+        if (r.scope === origin + '/games/' || r.scope === origin + '/games/coi/') {
+          r.unregister().catch(function () {});
+        }
+      });
+    }).catch(function () {});
+    // 旧版全站隔离 SW 还在控制当前页面时，刷新一次回到普通模式
     if (self.crossOriginIsolated) {
       var n = Number(sessionStorage.getItem('opao.coi.migrate') || 0);
       if (n < 2) {
         sessionStorage.setItem('opao.coi.migrate', String(n + 1));
-        navigator.serviceWorker.getRegistration('/games/')
-          .then(function (r) { return r && r.update(); })
-          .catch(function () {})
-          .then(function () { location.reload(); });
+        setTimeout(function () { location.reload(); }, 300);
+        return;
       }
     } else {
       sessionStorage.removeItem('opao.coi.migrate');
     }
+    // 预先安装 Changed 专用隔离 SW，进入游戏时不用再刷新
+    navigator.serviceWorker.register('/games/changed/coi-serviceworker.js', { scope: '/games/changed/' })
+      .catch(function () {});
   })();
 </script>
 </head>
@@ -46,19 +44,11 @@
   <button class="menuBtn" id="menuBtn" aria-label="menu">
     <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z"/></svg>
   </button>
-  <button class="gameBack" id="gameBack">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>
-    返回
-  </button>
   <a class="brand" href="./">
     <img src="/logo.png" alt="">
     <span>Opao Games Portal</span>
   </a>
   <div class="spacer"></div>
-  <button class="abtn" id="fsBtn" title="全屏">
-    <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7zm-2-4h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z"/></svg>
-    <span>全屏</span>
-  </button>
   <a class="abtn" href="#feedback" title="反馈">
     <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
     <span>反馈</span>
@@ -81,7 +71,7 @@
         </a>
       </li>
       <li>
-        <a class="gitem" id="navChanged" href="#changed" data-game="changed">
+        <a class="gitem" id="navChanged" href="/games/changed/">
           <span class="ico"><img src="assets/img/changed-thumb.jpg" alt="Changed"></span>
           <span class="txt"><span class="nm">Changed</span><span class="sub">完整版 · RPG Maker VX</span></span>
         </a>
@@ -143,7 +133,7 @@
         <section class="sec mobileGames">
           <h2>游戏</h2>
           <div class="divider"></div>
-          <p class="gameHint">点击卡片直接在当前页面打开游戏，首次进入会自动开始下载并显示进度。千恋＊万花约 2.36GB；Changed 约 82MB（引擎 43MB + 游戏包 39MB）。游戏页面内可查看并清除缓存。</p>
+          <p class="gameHint">点击卡片直接打开游戏页面，首次进入会自动开始下载并显示进度。千恋＊万花约 2.36GB；Changed 约 82MB（引擎 43MB + 游戏包 39MB）。游戏页面内可查看并清除缓存。</p>
           <div class="gameGrid">
             <a class="mcard default" href="#senren" data-game="senren" data-card="senren">
               <span class="badge rec">默认 · 完整版</span>
@@ -153,7 +143,7 @@
                 <div class="msub">SENREN BANKA · Kirikiri Web / 首次下载 2.36GB</div>
               </div>
             </a>
-            <a class="mcard" href="#changed" data-game="changed" data-card="changed">
+            <a class="mcard" href="/games/changed/" data-card="changed">
               <span class="badge">NEW · 移植</span>
               <img class="mcover" src="assets/img/changed-cover.jpg" alt="Changed">
               <div class="mbody">
@@ -179,6 +169,6 @@
 </div>
 
 </div>
-<script src="assets/js/portal.js?v=16"></script>
+<script src="assets/js/portal.js?v=17"></script>
 </body>
 </html>

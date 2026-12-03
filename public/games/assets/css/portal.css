@@ -61,24 +61,11 @@ img{display:block;max-width:100%}
 
 .main{flex:1;min-width:0;height:100%;overflow-y:auto;position:relative}
 .mainInner{max-width:880px;padding:40px 48px}
-.detailView{display:none}
-.main.detailMode .mainInner{display:none}
-.main.detailMode .detailView{display:block}
 .gameView{display:none;position:absolute;inset:0;background:#000}
 .gameView iframe{display:block;width:100%;height:100%;border:0;background:#000;outline:0}
 .main.gameMode{overflow:hidden}
-.main.gameMode .mainInner,.main.gameMode .detailView{display:none}
+.main.gameMode .mainInner{display:none}
 .main.gameMode .gameView{display:block}
-.page.gameMode .sidebar{display:none}
-.gameBack{display:none;align-items:center;gap:6px;flex-shrink:0;margin-right:10px;
-  padding:6px 12px;border:0;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;
-  font-family:inherit;font-size:14px;line-height:1;cursor:pointer}
-.gameBack:hover{background:rgba(255,255,255,.2)}
-.gameBack svg{width:18px;height:18px;fill:currentColor}
-body.playing .gameBack{display:inline-flex}
-body.playing .appbar .menuBtn{display:none !important}
-#fsBtn{display:none}
-body.playing #fsBtn{display:inline-flex}
 
 /* ---------- welcome ---------- */
 .welcomeHead{display:flex;align-items:center;gap:12px;margin-bottom:12px}

@@ -6,21 +6,48 @@
 <meta name="theme-color" content="#000000">
 <title>Changed</title>
 <link rel="stylesheet" crossorigin href="./assets/index-lP0ZUypO.css">
+<script>window.coi = { coepCredentialless: function () { return true; }, quiet: true };</script>
+<script src="./coi-serviceworker.js"></script>
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; background: #000; font-family: Roboto, sans-serif; color: #fff; }
 
-  /* 画布铺满 iframe */
+  /* 游戏页顶栏（返回游戏库 / 标题 / 设置） */
+  #cgBar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    background: #212121;
+    box-shadow: 0 2px 4px rgba(0,0,0,.3);
+    z-index: 10;
+  }
+  .cg-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #abc7ff;
+    font-size: 14px;
+    text-decoration: none;
+    padding: 6px 8px;
+    border-radius: 3px;
+  }
+  .cg-back:hover { background: rgba(255,255,255,.08); text-decoration: none; }
+  .cg-title { flex: 1; font-size: 16px; font-weight: 600; margin-left: 6px; }
+
+  /* 画布铺满顶栏以下区域 */
   #nostalgist-canvas {
     position: fixed !important;
     left: 0 !important;
-    top: 0 !important;
+    top: 48px !important;
     width: 100% !important;
-    height: 100% !important;
+    height: calc(100% - 48px) !important;
     z-index: 1;
   }
   #spinner-target {
     position: fixed !important;
-    inset: 0 !important;
+    inset: 48px 0 0 0 !important;
     z-index: 2;
     pointer-events: none !important;
   }
@@ -53,7 +80,7 @@
   /* 触摸手柄必须在画布之上 */
   #gamepad-target {
     position: fixed !important;
-    inset: 0 !important;
+    inset: 48px 0 0 0 !important;
     z-index: 3 !important;
     pointer-events: none !important;
   }
@@ -63,14 +90,14 @@
 
   /* 顶部一排按钮 */
   #gamepad-save-state, #gamepad-load-state,
-  #gamepad-fast-forward, #gamepad-slow-motion { top: 73px !important; }
+  #gamepad-fast-forward, #gamepad-slow-motion { top: 16px !important; }
 
   /* 加载时的游戏主页 / 下载提示 */
   #opao-home {
     position: fixed;
     left: 0;
     right: 0;
-    top: 5vh;
+    top: calc(48px + 5vh);
     display: flex;
     justify-content: center;
     z-index: 4;
@@ -95,24 +122,19 @@
 
   /* 设置 / 缓存管理 */
   #opaoGear {
-    position: fixed;
-    top: 8px;
-    right: 8px;
-    z-index: 6;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, .25);
-    background: rgba(0, 0, 0, .55);
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
     color: #fff;
     font-size: 18px;
     display: grid;
     place-items: center;
     cursor: pointer;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
+    flex-shrink: 0;
   }
-  #opaoGear:hover { background: rgba(0, 0, 0, .75); }
+  #opaoGear:hover { background: rgba(255,255,255,.08); }
   #opaoPanel {
     position: fixed;
     inset: 0;
@@ -156,6 +178,12 @@
 </head>
 <body style="height: 100%; overflow: hidden; background-color: #000;">
 
+<header id="cgBar">
+  <a class="cg-back" href="/games/">← 游戏库</a>
+  <div class="cg-title">Changed</div>
+  <button id="opaoGear" title="设置与缓存">⚙</button>
+</header>
+
 <div id="spinner-target">
   <div id="progressbar-target" style="display: none; width: 70px; height: 70px; margin: 40vh auto 0"></div>
   <p id="user-activation-prompt">▶</p>
@@ -172,7 +200,6 @@
     </div>
   </div>
 </div>
-<button id="opaoGear" title="设置与缓存">⚙</button>
 <div id="opaoPanel">
   <div class="op-card">
     <h2>Changed · 设置与缓存</h2>
@@ -210,11 +237,11 @@
   (function () {
     function size() {
       var w = Math.max(1, window.innerWidth);
-      var h = Math.max(1, window.innerHeight);
+      var h = Math.max(1, window.innerHeight - 48);
       document.querySelectorAll('canvas').forEach(function (cv) {
         cv.style.position = 'fixed';
         cv.style.left = '0px';
-        cv.style.top = '0px';
+        cv.style.top = '48px';
         cv.style.width = w + 'px';
         cv.style.height = h + 'px';
         cv.style.zIndex = '1';
