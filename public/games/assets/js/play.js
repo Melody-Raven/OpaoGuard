@@ -27,6 +27,11 @@
     const text = document.getElementById('coiText');
     if (!frame || !loading) return;
 
+    // 让键盘输入直接进入游戏 iframe（同源，可聚焦其窗口）
+    frame.addEventListener('load', () => {
+      try { frame.contentWindow.focus(); } catch (e) {}
+    });
+
     const start = () => {
       if (started) return;
       started = true;

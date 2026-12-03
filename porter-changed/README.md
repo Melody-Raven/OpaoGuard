@@ -28,15 +28,15 @@
    - 目录根放 `Game.ini`，用 `zip -0 -r` 打包为 `changed.mkxpz`（store，约 39MB）
    - 加 mkxp-z 核心 wasm（约 43MB），首次进入共需下载约 82MB，之后走缓存
 6. 前端与门户接入
-   - Nostalgist.js 模板：`public/games/coi/game/`
+   - Nostalgist.js 构建产物直接放在 `public/games/coi/`（assets / wasm / changed.mkxpz）
    - 多线程 wasm 需要 `SharedArrayBuffer`，页面通过 `coi-serviceworker` 开启跨源隔离
    - `public/games/coi/play.html` 是与门户同款的隔离播放页：侧栏保留，
-     Changed 以 iframe 嵌入主区域，点击侧栏即在同一标签内打开（不弹新标签）
+     游戏画布直接铺在主区域（不是 iframe），点击侧栏即在同一标签内打开
    - 普通门户 `public/games/` 不开启隔离，千恋的跨域 iframe 不受影响
 
 ## 已验证
 - [x] 标题画面 / 中文字体
 - [x] 开场演出 → 地图与角色移动
 - [x] 无 Ruby 异常（控制台无 `mkxp-z exception`）
-- [x] 隔离播放页内 iframe `crossOriginIsolated = true`，游戏正常渲染
+- [x] 隔离播放页 `crossOriginIsolated = true`，标题画面与触摸按键正常
 - [x] 门户侧栏 / 移动端抽屉 / 游戏卡片均出现 Changed
