@@ -8,11 +8,36 @@
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="stylesheet" href="assets/css/portal.css?v=15">
 <script>
-  // 门户整页开启跨源隔离（Changed 的 wasm 引擎需要 SharedArrayBuffer），
-  // 使用 credentialless 以保证千恋的跨域 iframe 仍能加载。
-  window.coi = { coepCredentialless: function () { return true; }, quiet: true };
+  // Changed 的 wasm 引擎需要跨源隔离；千恋必须留在普通页面，否则它的
+  // Cache Storage（2.36GB 资源缓存）与本地存档会变成一次性的。
+  // 同一个门户：普通模式不加隔离头，只有 ?coi=1 的页面注册并启用隔离。
+  (function () {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    var isCoi = new URLSearchParams(location.search).get('coi') === '1';
+    if (isCoi) {
+      window.coi = { coepCredentialless: function () { return true; }, quiet: true };
+      var s = document.createElement('script');
+      s.src = 'coi-serviceworker.min.js';
+      document.head.appendChild(s);
+      return;
+    }
+    // 普通门户：确保 Service Worker 已安装并触发更新（它不会给普通页面加隔离头）
+    navigator.serviceWorker.register('coi-serviceworker.min.js').catch(function () {});
+    // 旧版 SW 曾给所有 /games/ 页面加隔离头，导致千恋被拦截：更新后自动刷新一次
+    if (self.crossOriginIsolated) {
+      var n = Number(sessionStorage.getItem('opao.coi.migrate') || 0);
+      if (n < 2) {
+        sessionStorage.setItem('opao.coi.migrate', String(n + 1));
+        navigator.serviceWorker.getRegistration('/games/')
+          .then(function (r) { return r && r.update(); })
+          .catch(function () {})
+          .then(function () { location.reload(); });
+      }
+    } else {
+      sessionStorage.removeItem('opao.coi.migrate');
+    }
+  })();
 </script>
-<script src="coi-serviceworker.min.js"></script>
 </head>
 <body>
 <div class="shell">

@@ -4,6 +4,9 @@
 
   const KEY = 'opao.settings.v1';
   const DEFAULTS = { volume: 70, muted: false, touchPad: true };
+  // ?coi=1：同一门户的跨源隔离模式，仅用于 Changed
+  const COI = new URLSearchParams(location.search).get('coi') === '1';
+  const urlFor = (hash) => location.pathname + (COI ? '?coi=1' : '') + (hash || '');
 
   const GAMES = {
     senren: {
@@ -22,7 +25,7 @@
       engine: 'RPG Maker VX / mkxp-z WebAssembly',
       size: '约 82MB（引擎 43MB + 游戏包 39MB，首次进入下载）',
       controls: '键盘方向键 / 触屏虚拟按键',
-      src: '/games/coi/embed.html'
+      src: '/games/coi/embed.html?coi=1'
     }
   };
 
@@ -163,7 +166,7 @@
       });
     }
 
-    function showDetail(id) {
+    function showDetail(id, keepUrl) {
       current = id;
       fill(id);
       main.classList.remove('gameMode');
@@ -172,35 +175,38 @@
       document.body.classList.remove('playing');
       paint(id);
       main.scrollTop = 0;
-      history.replaceState(null, '', '#' + id);
+      if (!keepUrl) history.replaceState(null, '', urlFor('#' + id));
     }
 
     function showWelcome() {
+      // 隔离模式下不能承载千恋，切回普通门户
+      if (COI) { location.href = location.pathname; return; }
       current = null;
       main.classList.remove('gameMode', 'detailMode');
       page && page.classList.remove('gameMode');
       document.body.classList.remove('playing');
       paint(null);
-      history.replaceState(null, '', location.pathname);
+      history.replaceState(null, '', urlFor(''));
     }
 
     function play(id) {
       const g = GAMES[id];
       if (!g) return;
 
-      // Changed 依赖跨源隔离；若 SW 还没接管，先刷新一次（最多两次，避免循环重定向）
-      if (id === 'changed' && !window.crossOriginIsolated) {
-        const tries = Number(sessionStorage.getItem('opao.coi.tries') || 0);
-        if (tries < 2) {
-          sessionStorage.setItem('opao.coi.tries', String(tries + 1));
-          toast('正在准备运行环境，请稍候…');
-          setTimeout(() => location.reload(), 700);
-        } else {
-          toast('当前浏览器无法启用跨源隔离，Changed 暂不可用');
-        }
+      // Changed 需要跨源隔离：切换到同一门户的隔离模式（同一页面、同一播放器）
+      if (id === 'changed' && !COI) {
+        location.href = location.pathname + '?coi=1&play=changed#changed';
         return;
       }
-      if (window.crossOriginIsolated) sessionStorage.removeItem('opao.coi.tries');
+      // 千恋必须留在普通模式，避免丢失 2.36GB 资源缓存与存档
+      if (id !== 'changed' && COI) {
+        location.href = location.pathname + '#' + id;
+        return;
+      }
+      if (id === 'changed' && !window.crossOriginIsolated) {
+        toast('正在准备运行环境，请稍候…');
+        return;
+      }
 
       current = id;
       fill(id);
@@ -210,7 +216,7 @@
       document.body.classList.add('playing');
       if (frame.getAttribute('src') !== g.src) frame.src = g.src;
       paint(id);
-      history.replaceState(null, '', '#play');
+      history.replaceState(null, '', urlFor('#play'));
       applySettings();
       setTimeout(() => {
         try { frame.contentWindow.focus(); } catch (e) {}
@@ -223,13 +229,26 @@
     }
 
     function route() {
+      // 从普通门户切到隔离模式后，自动继续播放 Changed
+      if (new URLSearchParams(location.search).get('play') === 'changed') {
+        showDetail('changed', true);
+        if (window.crossOriginIsolated) play('changed');
+        else toast('正在准备运行环境…');
+        return;
+      }
       const h = location.hash.replace(/^#/, '');
-      if (h === 'play') play(current || 'senren');
-      else if (GAMES[h]) showDetail(h);
-      else showWelcome();
+      if (h === 'play') {
+        if (COI) play('changed');
+        else play(current || 'senren');
+      } else if (GAMES[h]) {
+        if (COI && h !== 'changed') { location.href = location.pathname + '#' + h; return; }
+        showDetail(h);
+      } else {
+        showWelcome();
+      }
     }
 
-    $('dPlayBtn').addEventListener('click', () => play(current || 'senren'));
+    $('dPlayBtn').addEventListener('click', () => play(current || (COI ? 'changed' : 'senren')));
     $('gameBack').addEventListener('click', () => {
       if (current) showDetail(current);
       else showWelcome();
@@ -237,12 +256,19 @@
 
     document.addEventListener('click', (e) => {
       const g = e.target.closest('[data-game]');
-      if (g) { e.preventDefault(); showDetail(g.dataset.game); return; }
+      if (g) {
+        e.preventDefault();
+        const id = g.dataset.game;
+        if (COI && id !== 'changed') { location.href = location.pathname + '#' + id; return; }
+        showDetail(id);
+        return;
+      }
       const h = e.target.closest('[data-home]');
       if (h) { e.preventDefault(); showWelcome(); }
     });
 
     window.addEventListener('message', (e) => {
+      if (COI) return;
       if (e.origin !== new URL(GAMES.senren.src).origin) return;
       if (e.data && e.data.type === 'opao-play') play('senren');
     });
