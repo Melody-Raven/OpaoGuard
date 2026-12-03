@@ -26,18 +26,19 @@
   .main.gameMode .gameView { display: block; }
 </style>
 <script>
-  // 只在这个页面开启跨源隔离：注册失败或浏览器不支持时最多刷新一次，不会循环
+  // 只在这个页面开启跨源隔离；等待 Service Worker 真正接管后再刷新，最多两次
   (function () {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-    if (window.crossOriginIsolated && navigator.serviceWorker.controller) return;
+    if (window.crossOriginIsolated) return;
+    var KEY = 'opao.changed.isoReload';
     function reloadOnce() {
       var n = 0;
-      try { n = Number(sessionStorage.getItem('opao.changed.swreload') || 0); } catch (e) {}
-      if (n >= 1) return;
-      try { sessionStorage.setItem('opao.changed.swreload', '1'); } catch (e) {}
+      try { n = Number(sessionStorage.getItem(KEY) || 0); } catch (e) {}
+      if (n >= 2) return;
+      try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
       location.reload();
     }
-    // 清理旧版本注册，避免旧脚本残留造成重复刷新
+    // 清掉旧版本的注册，避免旧脚本残留
     navigator.serviceWorker.getRegistrations().then(function (list) {
       list.forEach(function (r) {
         if (r.scope === location.origin + '/games/changed/' && (!r.active || r.active.scriptURL.indexOf('coi-sw-v2.js') < 0)) {
@@ -45,15 +46,14 @@
         }
       });
     }).catch(function () {});
-    navigator.serviceWorker.register('./coi-sw-v2.js', { scope: './' }).then(function (reg) {
-      if (navigator.serviceWorker.controller) return;
-      if (reg.active) { reloadOnce(); return; }
-      reg.addEventListener('updatefound', function () {
-        var w = reg.installing;
-        if (!w) return;
-        w.addEventListener('statechange', function () {
-          if (w.state === 'activated') reloadOnce();
-        });
+    // 已被 SW 控制但页面还没带上隔离头：刷新一次即可
+    if (navigator.serviceWorker.controller) { reloadOnce(); return; }
+    navigator.serviceWorker.register('./coi-sw-v2.js', { scope: './' }).then(function () {
+      navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
+      navigator.serviceWorker.ready.then(function () {
+        setTimeout(function () {
+          if (!window.crossOriginIsolated) reloadOnce();
+        }, 600);
       });
     }).catch(function () {});
   })();
