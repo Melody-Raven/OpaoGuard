@@ -199,12 +199,56 @@
     }
   }
 
+  function initGameView() {
+    const main = document.getElementById('mainArea');
+    const frame = document.getElementById('gameFrame');
+    if (!main || !frame) return;
+    const SRC = {
+      senren: 'https://testr2china.neoorigin.cn/Games/senren/v5.html',
+      senrenbanka: 'senrenbanka/'
+    };
+    function paint(id) {
+      document.querySelectorAll('.gitem').forEach(a => a.classList.remove('selected'));
+      const sel = id ? document.getElementById('navSenren') : document.querySelector('[data-home]');
+      if (sel) sel.classList.add('selected');
+    }
+    function open(id, push) {
+      if (!SRC[id]) return;
+      if (frame.getAttribute('src') !== SRC[id]) frame.src = SRC[id];
+      main.classList.add('gameMode');
+      paint(id);
+      if (push !== false) history.replaceState(null, '', '#' + id);
+      const drawer = document.getElementById('drawer');
+      const backdrop = document.getElementById('backdrop');
+      if (drawer) drawer.classList.remove('open');
+      if (backdrop) backdrop.classList.remove('show');
+    }
+    function close(push) {
+      main.classList.remove('gameMode');
+      paint(null);
+      if (push !== false) history.replaceState(null, '', location.pathname);
+    }
+    document.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-game]');
+      if (g) { e.preventDefault(); open(g.dataset.game); return; }
+      const h = e.target.closest('[data-home]');
+      if (h) { e.preventDefault(); close(); }
+    });
+    window.addEventListener('hashchange', () => {
+      const id = location.hash.replace(/^#/, '');
+      if (id) open(id, false); else close(false);
+    });
+    const initial = location.hash.replace(/^#/, '');
+    if (initial) open(initial, false);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initTabs();
     initDrawer();
     initSettings();
     initCache();
     initSave();
+    initGameView();
   });
 
   window.OpaoGames = { load, save, toast, DEFAULTS };
