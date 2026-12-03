@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#212121">
 <title>Opao Games Portal</title>
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="assets/css/portal.css?v=7">
+<link rel="stylesheet" href="assets/css/portal.css?v=8">
 </head>
 <body>
 <div class="shell">
@@ -38,7 +38,13 @@
       <li>
         <a class="gitem" id="navSenren" href="#senren" data-game="senren">
           <span class="ico"><img src="assets/img/senren-thumb.jpg" alt="千恋＊万花"></span>
-          <span class="txt"><span class="nm">千恋＊万花</span><span class="sub">完整版 · Kirikiri Web</span></span>
+          <span class="txt"><span class="nm">千恋＊万花</span><span class="sub">默认 · 完整版</span></span>
+        </a>
+      </li>
+      <li>
+        <a class="gitem" id="navSenrenPrologue" href="#senrenbanka" data-game="senrenbanka">
+          <span class="ico"><img src="assets/img/senren-thumb.jpg" alt="千恋＊万花 序章"></span>
+          <span class="txt"><span class="nm">千恋＊万花 · 序章</span><span class="sub">试玩 · 11MB</span></span>
         </a>
       </li>
       <li>
@@ -98,19 +104,22 @@
         <section class="sec mobileGames">
           <h2>游戏</h2>
           <div class="divider"></div>
+          <p class="gameHint">点击卡片会在当前面板直接打开。默认进入「完整版」；「序章」是 11MB 的轻量试玩，首次进入无需下载 2.36GB。</p>
           <div class="gameGrid">
-            <a class="mcard" href="#senren" data-game="senren">
+            <a class="mcard default" href="#senren" data-game="senren" data-card="senren">
+              <span class="badge rec">默认 · 完整版</span>
               <img class="mcover" src="assets/img/senren-cover.jpg" alt="千恋＊万花 完整版">
               <div class="mbody">
                 <div class="mtitle">千恋＊万花 · 完整版</div>
-                <div class="msub">SENREN BANKA · Kirikiri Web / 2.36GB</div>
+                <div class="msub">SENREN BANKA · Kirikiri Web / 首次下载 2.36GB</div>
               </div>
             </a>
-            <a class="mcard" href="#senrenbanka" data-game="senrenbanka">
+            <a class="mcard" href="#senrenbanka" data-game="senrenbanka" data-card="senrenbanka">
+              <span class="badge">试玩 · 序章</span>
               <img class="mcover" src="assets/img/senren-cover.jpg" alt="千恋＊万花 序章">
               <div class="mbody">
                 <div class="mtitle">千恋＊万花 · 序章</div>
-                <div class="msub">SENREN BANKA · Web 序章</div>
+                <div class="msub">SENREN BANKA · Web 序章 / 11MB</div>
               </div>
             </a>
           </div>
@@ -130,6 +139,6 @@
 </div>
 
 </div>
-<script src="assets/js/portal.js?v=7"></script>
+<script src="assets/js/portal.js?v=8"></script>
 </body>
 </html>

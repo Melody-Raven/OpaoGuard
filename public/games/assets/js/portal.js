@@ -209,8 +209,11 @@
     };
     function paint(id) {
       document.querySelectorAll('.gitem').forEach(a => a.classList.remove('selected'));
-      const sel = id ? document.getElementById('navSenren') : document.querySelector('[data-home]');
+      const sel = id ? document.querySelector('.sidebar .gitem[data-game="' + id + '"]') : document.querySelector('[data-home]');
       if (sel) sel.classList.add('selected');
+      document.querySelectorAll('.mcard').forEach(c => {
+        c.classList.toggle('active', !!id && c.dataset.card === id);
+      });
     }
     function open(id, push) {
       if (!SRC[id]) return;
