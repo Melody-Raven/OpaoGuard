@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#212121">
 <title>Opao Games Portal</title>
 <link rel="icon" type="image/png" href="/logo.png">
-<link rel="stylesheet" href="assets/css/portal.css?v=11">
+<link rel="stylesheet" href="assets/css/portal.css?v=12">
 </head>
 <body>
 <div class="shell">
@@ -39,12 +39,6 @@
         <a class="gitem" id="navSenren" href="#senren" data-game="senren">
           <span class="ico"><img src="assets/img/senren-thumb.jpg" alt="千恋＊万花"></span>
           <span class="txt"><span class="nm">千恋＊万花</span><span class="sub">默认 · 完整版</span></span>
-        </a>
-      </li>
-      <li>
-        <a class="gitem" id="navSenrenPrologue" href="#senrenbanka" data-game="senrenbanka">
-          <span class="ico"><img src="assets/img/senren-thumb.jpg" alt="千恋＊万花 序章"></span>
-          <span class="txt"><span class="nm">千恋＊万花 · 序章</span><span class="sub">试玩 · 11MB</span></span>
         </a>
       </li>
       <li>
@@ -104,7 +98,7 @@
         <section class="sec mobileGames">
           <h2>游戏</h2>
           <div class="divider"></div>
-          <p class="gameHint">点击卡片会在当前面板直接打开。默认进入「完整版」；「序章」是 11MB 的轻量试玩，首次进入无需下载 2.36GB。</p>
+          <p class="gameHint">点击卡片会在当前面板直接打开，进入千恋＊万花完整版；首次进入需要下载 2.36GB，之后走浏览器缓存。</p>
           <div class="gameGrid">
             <a class="mcard default" href="#senren" data-game="senren" data-card="senren">
               <span class="badge rec">默认 · 完整版</span>
@@ -112,14 +106,6 @@
               <div class="mbody">
                 <div class="mtitle">千恋＊万花 · 完整版</div>
                 <div class="msub">SENREN BANKA · Kirikiri Web / 首次下载 2.36GB</div>
-              </div>
-            </a>
-            <a class="mcard" href="#senrenbanka" data-game="senrenbanka" data-card="senrenbanka">
-              <span class="badge">试玩 · 序章</span>
-              <img class="mcover" src="assets/img/senren-cover.jpg" alt="千恋＊万花 序章">
-              <div class="mbody">
-                <div class="mtitle">千恋＊万花 · 序章</div>
-                <div class="msub">SENREN BANKA · Web 序章 / 11MB</div>
               </div>
             </a>
           </div>
@@ -133,12 +119,16 @@
   </main>
 </div>
 
+<button class="gameBack" data-home="1">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>
+  游戏库
+</button>
 <div class="backdrop" id="backdrop"></div>
 <div class="drawer" id="drawer">
   <div class="drawerPad">Opao Games Portal</div>
 </div>
 
 </div>
-<script src="assets/js/portal.js?v=11"></script>
+<script src="assets/js/portal.js?v=12"></script>
 </body>
 </html>

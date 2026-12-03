@@ -203,9 +203,9 @@
     const main = document.getElementById('mainArea');
     const frame = document.getElementById('gameFrame');
     if (!main || !frame) return;
+    const page = document.querySelector('.page');
     const SRC = {
-      senren: 'https://testr2china.neoorigin.cn/Games/senren/v9.html',
-      senrenbanka: 'senrenbanka/'
+      senren: 'https://testr2china.neoorigin.cn/Games/senren/v9.html'
     };
     function paint(id) {
       document.querySelectorAll('.gitem').forEach(a => a.classList.remove('selected'));
@@ -219,6 +219,7 @@
       if (!SRC[id]) return;
       if (frame.getAttribute('src') !== SRC[id]) frame.src = SRC[id];
       main.classList.add('gameMode');
+      if (page) page.classList.add('gameMode');
       paint(id);
       if (push !== false) history.replaceState(null, '', '#' + id);
       const drawer = document.getElementById('drawer');
@@ -228,6 +229,7 @@
     }
     function close(push) {
       main.classList.remove('gameMode');
+      if (page) page.classList.remove('gameMode');
       paint(null);
       if (push !== false) history.replaceState(null, '', location.pathname);
     }
