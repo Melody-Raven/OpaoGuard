@@ -50,6 +50,20 @@
   /* 触摸手柄顶部一排按钮下移，避免遮住门户顶栏 */
   #gamepad-save-state, #gamepad-load-state,
   #gamepad-fast-forward, #gamepad-slow-motion { top: 73px !important; }
+
+  /* 加载遮罩不拦截触摸/鼠标；仅"点击激活"提示可点 */
+  #spinner-target { pointer-events: none !important; }
+  #progressbar-target { pointer-events: none !important; }
+  #user-activation-prompt { pointer-events: auto !important; }
+
+  /* 触摸手柄必须盖在游戏画布之上，否则按钮既看不见也点不到 */
+  #gamepad-target {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 3 !important;
+    pointer-events: none !important;
+  }
+  #gamepad-target > * { pointer-events: auto !important; }
 </style>
 </head>
 <body style="height: 100%; overflow: hidden; font-family: Roboto; color: #fff; background-color: #000;">
