@@ -59,10 +59,99 @@
   }
   #gamepad-target > * { pointer-events: auto !important; }
   canvas { outline: none !important; }
+  body.nopad #gamepad-target { display: none !important; }
 
-  /* 顶部一排按钮避开门户返回按钮 */
+  /* 顶部一排按钮 */
   #gamepad-save-state, #gamepad-load-state,
   #gamepad-fast-forward, #gamepad-slow-motion { top: 73px !important; }
+
+  /* 加载时的游戏主页 / 下载提示 */
+  #opao-home {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 5vh;
+    display: flex;
+    justify-content: center;
+    z-index: 4;
+    pointer-events: none;
+    transition: opacity .4s;
+  }
+  #opao-home.hide { opacity: 0; }
+  .oh-card {
+    width: min(540px, 88vw);
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    padding: 14px 18px;
+    background: rgba(18, 18, 18, .9);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  }
+  .oh-card img { width: 120px; height: 68px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+  .oh-card h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+  .oh-card p { font-size: 12px; line-height: 1.6; margin: 0; color: rgba(255, 255, 255, .72); }
+
+  /* 设置 / 缓存管理 */
+  #opaoGear {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 6;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .25);
+    background: rgba(0, 0, 0, .55);
+    color: #fff;
+    font-size: 18px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  #opaoGear:hover { background: rgba(0, 0, 0, .75); }
+  #opaoPanel {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, .55);
+  }
+  #opaoPanel.open { display: flex; }
+  .op-card {
+    width: min(460px, 92vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    background: #212121;
+    color: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .6);
+  }
+  .op-card h2 { font-size: 18px; margin: 0 0 16px; font-weight: 600; }
+  .op-sec { border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 14px; margin-top: 14px; }
+  .op-sec:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .op-sec h3 { font-size: 14px; margin: 0 0 10px; color: rgba(255, 255, 255, .8); font-weight: 500; }
+  .op-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-size: 14px; }
+  .op-row small { display: block; font-size: 11px; color: rgba(255, 255, 255, .55); margin-top: 2px; }
+  .op-row input[type=range] { flex: 1; accent-color: #abc7ff; }
+  .op-val { font-size: 12px; color: rgba(255, 255, 255, .7); width: 42px; text-align: right; }
+  .op-btn { border: 0; border-radius: 4px; padding: 8px 14px; font-size: 13px; cursor: pointer; background: #3a3a3a; color: #fff; }
+  .op-btn.danger { background: rgba(244, 67, 54, .18); color: #ff8a80; border: 1px solid rgba(244, 67, 54, .4); }
+  .op-btn.primary { background: #abc7ff; color: #111; }
+  .op-note { font-size: 11px; color: rgba(255, 255, 255, .55); margin: 8px 0 0; }
+  .op-close { width: 100%; margin-top: 18px; }
+  .op-switch { position: relative; width: 46px; height: 26px; flex: 0 0 auto; }
+  .op-switch input { position: absolute; inset: 0; opacity: 0; margin: 0; z-index: 2; cursor: pointer; }
+  .op-switch i { position: absolute; inset: 4px 0; background: rgba(255, 255, 255, .25); border-radius: 13px; transition: .2s; }
+  .op-switch i::after { content: ''; position: absolute; left: 3px; top: -4px; width: 26px; height: 26px; border-radius: 50%; background: #bdbdbd; transition: .2s; }
+  .op-switch input:checked + i { background: rgba(171, 199, 255, .5); }
+  .op-switch input:checked + i::after { left: 21px; background: #abc7ff; }
 </style>
 </head>
 <body style="height: 100%; overflow: hidden; background-color: #000;">
@@ -73,6 +162,48 @@
 </div>
 <canvas id="nostalgist-canvas" width="1000" height="852"></canvas>
 <div id="gamepad-target"></div>
+
+<div id="opao-home">
+  <div class="oh-card">
+    <img src="/games/assets/img/changed-cover.jpg" alt="">
+    <div>
+      <h1>Changed</h1>
+      <p>RPG Maker VX 冒险游戏。首次进入会自动下载引擎与游戏包（约 82MB），完成即开始游戏；之后从本地缓存启动。</p>
+    </div>
+  </div>
+</div>
+<button id="opaoGear" title="设置与缓存">⚙</button>
+<div id="opaoPanel">
+  <div class="op-card">
+    <h2>Changed · 设置与缓存</h2>
+    <div class="op-sec">
+      <h3>下载与缓存</h3>
+      <div class="op-row"><span>已缓存数据</span><b id="opCacheSize">计算中…</b></div>
+      <button id="opClearCache" class="op-btn danger" style="margin-top:10px">清除缓存</button>
+      <p class="op-note">清除后下次进入需要重新下载（约 82MB）。</p>
+    </div>
+    <div class="op-sec">
+      <h3>声音</h3>
+      <div class="op-row">
+        <span>音量</span>
+        <input id="opVolume" type="range" min="0" max="100" step="1">
+        <span class="op-val" id="opVolVal">70%</span>
+      </div>
+      <div class="op-row">
+        <span>静音</span>
+        <label class="op-switch"><input id="opMuted" type="checkbox"><i></i></label>
+      </div>
+    </div>
+    <div class="op-sec">
+      <h3>操作</h3>
+      <div class="op-row">
+        <span>显示触屏按键<small>方向键与 A / B / C</small></span>
+        <label class="op-switch"><input id="opPad" type="checkbox"><i></i></label>
+      </div>
+    </div>
+    <button id="opClose" class="op-btn primary op-close">关闭</button>
+  </div>
+</div>
 
 <script>
   // 在 Emscripten 启动前确定画布尺寸（铺满 iframe）
@@ -97,7 +228,7 @@
 </script>
 
 <script>
-  // 音量桥接：在游戏音频链路上插入主增益，供门户设置页实时调节
+  // 音量桥接：在游戏音频链路上插入主增益，供游戏内设置面板实时调节
   (function () {
     var settings = {};
     try { settings = JSON.parse(localStorage.getItem('opao.settings.v1') || '{}'); } catch (e) {}
@@ -137,10 +268,6 @@
     window.__opao = {
       setVolume: function (v) { state.volume = Math.max(0, Math.min(100, Number(v) || 0)); apply(); },
       setMuted: function (m) { state.muted = !!m; apply(); },
-      setPadVisible: function (v) {
-        var el = document.getElementById('gamepad-target');
-        if (el) el.style.display = v ? '' : 'none';
-      },
       isReady: function () { return !!contexts.length; },
       state: function () {
         var ctx = contexts[0];
@@ -150,6 +277,60 @@
           contexts: contexts.length,
           gain: ctx && ctx.__opaoGain ? ctx.__opaoGain.gain.value : null
         };
+      }
+    };
+  })();
+</script>
+
+<script>
+  // 游戏文件本地缓存：首次下载后写入 Cache Storage，之后直接从缓存启动；
+  // 可在设置面板里查看占用和清除。
+  (function () {
+    if (!window.fetch || !window.caches) return;
+    var CACHE = 'opao-changed-v1';
+    var SUFFIX = ['/mkxp-z_libretro.wasm', '/mkxp-z_libretro.js', '/changed.mkxpz'];
+    var orig = window.fetch.bind(window);
+
+    window.fetch = function (input, init) {
+      var url;
+      try {
+        url = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href);
+      } catch (e) { return orig(input, init); }
+      if (url.origin !== location.origin) return orig(input, init);
+      var matched = false;
+      for (var i = 0; i < SUFFIX.length; i++) {
+        if (url.pathname.slice(-SUFFIX[i].length) === SUFFIX[i]) { matched = true; break; }
+      }
+      if (!matched) return orig(input, init);
+      var method = (init && init.method) || (input && input.method) || 'GET';
+      if (method !== 'GET') return orig(input, init);
+
+      var force = false;
+      try {
+        var t = Number(localStorage.getItem('opao.changed.forceReload') || 0);
+        force = t > 0 && Date.now() - t < 300000;
+      } catch (e) {}
+
+      return caches.open(CACHE).catch(function () { return null; }).then(function (cache) {
+        if (cache && !force) {
+          return cache.match(url.pathname).then(function (hit) {
+            if (hit) return hit;
+            return load(cache);
+          }).catch(function () { return load(cache); });
+        }
+        return load(cache);
+      });
+
+      function load(cache) {
+        var opt = {};
+        if (init) for (var k in init) opt[k] = init[k];
+        if (force) opt.cache = 'reload';
+        return orig(input, opt).then(function (res) {
+          if (cache && res && res.ok && res.clone) {
+            try { cache.put(url.pathname, res.clone()).catch(function () {}); } catch (e) {}
+          }
+          return res;
+        });
       }
     };
   })();
@@ -166,6 +347,112 @@
     }
     new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] });
     sync();
+  })();
+</script>
+
+<script>
+  // 游戏内设置与缓存管理
+  (function () {
+    var KEY = 'opao.settings.v1';
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+    var volume = typeof s.volume === 'number' ? s.volume : 70;
+    var muted = !!s.muted;
+    var touchPad = s.touchPad !== false;
+
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify({ volume: volume, muted: muted, touchPad: touchPad })); } catch (e) {}
+    }
+    function applyPad() { document.body.classList.toggle('nopad', !touchPad); }
+
+    var panel = document.getElementById('opaoPanel');
+    var gear = document.getElementById('opaoGear');
+    var vol = document.getElementById('opVolume');
+    var volVal = document.getElementById('opVolVal');
+    var mutedEl = document.getElementById('opMuted');
+    var padEl = document.getElementById('opPad');
+
+    function paint() {
+      vol.value = volume;
+      volVal.textContent = volume + '%';
+      mutedEl.checked = muted;
+      padEl.checked = touchPad;
+    }
+    function apply() {
+      if (window.__opao) {
+        window.__opao.setVolume(volume);
+        window.__opao.setMuted(muted);
+      }
+      applyPad();
+    }
+
+    function cacheSize() {
+      var el = document.getElementById('opCacheSize');
+      if (!window.caches) { el.textContent = '浏览器不支持'; return; }
+      caches.open('opao-changed-v1').then(function (c) {
+        return c.keys().then(function (keys) {
+          return Promise.all(keys.map(function (k) {
+            return c.match(k).then(function (res) {
+              if (!res) return 0;
+              var len = Number(res.headers.get('Content-Length') || 0);
+              if (len) return len;
+              return res.blob().then(function (b) { return b.size; }).catch(function () { return 0; });
+            }).catch(function () { return 0; });
+          }));
+        });
+      }).then(function (sizes) {
+        var total = sizes.reduce(function (a, b) { return a + b; }, 0);
+        el.textContent = total ? (total / 1048576).toFixed(1) + ' MB' : '0 MB';
+      }).catch(function () { el.textContent = '未知'; });
+    }
+
+    gear.addEventListener('click', function () {
+      panel.classList.add('open');
+      cacheSize();
+    });
+    document.getElementById('opClose').addEventListener('click', function () {
+      panel.classList.remove('open');
+    });
+    panel.addEventListener('click', function (e) {
+      if (e.target === panel) panel.classList.remove('open');
+    });
+    vol.addEventListener('input', function () {
+      volume = Number(vol.value) | 0;
+      volVal.textContent = volume + '%';
+      save();
+      apply();
+    });
+    mutedEl.addEventListener('change', function () {
+      muted = mutedEl.checked;
+      save();
+      apply();
+    });
+    padEl.addEventListener('change', function () {
+      touchPad = padEl.checked;
+      save();
+      applyPad();
+    });
+    document.getElementById('opClearCache').addEventListener('click', function () {
+      if (!confirm('清除 Changed 的本地缓存？下次进入需要重新下载约 82MB。')) return;
+      try { localStorage.setItem('opao.changed.forceReload', String(Date.now())); } catch (e) {}
+      if (window.caches) caches.delete('opao-changed-v1').catch(function () {});
+      location.reload();
+    });
+
+    // 游戏启动后隐藏加载提示
+    var home = document.getElementById('opao-home');
+    function hideHome() {
+      if (!home) return;
+      home.classList.add('hide');
+      setTimeout(function () { if (home && home.parentNode) home.parentNode.removeChild(home); }, 500);
+    }
+    new MutationObserver(function () {
+      if (document.getElementById('canvas')) hideHome();
+    }).observe(document.body, { childList: true, subtree: true });
+    if (document.getElementById('canvas')) hideHome();
+
+    paint();
+    apply();
   })();
 </script>
 

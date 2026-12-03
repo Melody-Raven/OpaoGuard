@@ -29,11 +29,14 @@
    - 加 mkxp-z 核心 wasm（约 43MB），首次进入共需下载约 82MB，之后走缓存
 6. 前端与门户接入
    - Nostalgist.js 构建产物直接放在 `public/games/coi/`（assets / wasm / changed.mkxpz）
-   - 门户共用同一个详情页与播放器 `#gameFrame`，没有独立播放页；千恋和 Changed 都在
-     `/games/` 内打开，并各有游戏主页（封面 / 简介 / 信息 / 开始游戏）与设置页
-   - 多线程 wasm 需要 `SharedArrayBuffer`：点击 Changed 的「开始游戏」时，同一门户切到
-     `?coi=1` 隔离模式（同一个 `index.html`、同一套 UI），由 `coi-serviceworker` 注入
-     COOP/COEP；普通模式与千恋始终保持非隔离
+   - 门户只有一层：点游戏即在当前页面打开游戏本身，不再有单独的详情页/开始游戏页
+   - 千恋直接打开它自己的 v10.html（自带详情、下载、设置、DLC/存档与清除缓存）
+   - Changed 的 `embed.html` 自带：加载时的游戏简介与下载进度、右上角设置/缓存面板
+     （音量、静音、触屏按键、缓存占用、清除缓存）
+   - 引擎与游戏包通过 fetch 包装写入 Cache Storage（`opao-changed-v1`），
+     面板可查看占用并清除；清除后下次进入强制重新下载
+   - 多线程 wasm 需要 `SharedArrayBuffer`：点 Changed 时同一门户切到 `?coi=1`
+     隔离模式（同一个 index.html、同一套 UI）；普通模式与千恋始终保持非隔离
    - 千恋不能放进隔离页面，否则它的 Cache Storage（2.36GB 资源缓存）与存档会变成一次性的
    - Service Worker 只对带 `coi=1` 的请求加隔离头，其余请求原样透传
 
@@ -41,8 +44,10 @@
 - [x] 标题画面 / 中文字体
 - [x] 开场演出 → 地图与角色移动
 - [x] 无 Ruby 异常（控制台无 `mkxp-z exception`）
+- [x] 点千恋直接进入游戏页面，无详情层；返回按钮回到游戏库
 - [x] 普通门户 `crossOriginIsolated = false`，千恋 iframe 正常加载
 - [x] Changed 在 `?coi=1` 模式 `crossOriginIsolated = true`，iframe 继承隔离并正常渲染
-- [x] 音量设置实时作用于游戏音频（主增益 0.7 → 0.4）
+- [x] 首次进入自动下载并显示进度，完成后自动开始游戏
+- [x] 缓存面板显示 79.7 MB，清除后缓存为空并重新下载
+- [x] 音量设置实时作用于游戏音频（0.7 → 0.2）
 - [x] 触摸手柄在画布之上可见可点（点 C 进入开场）
-- [x] 返回按钮 / 游戏主页 / 设置页 / 侧栏与抽屉入口正常
