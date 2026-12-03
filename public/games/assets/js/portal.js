@@ -204,7 +204,7 @@
     const frame = document.getElementById('gameFrame');
     if (!main || !frame) return;
     const SRC = {
-      senren: 'https://testr2china.neoorigin.cn/Games/senren/v8.html',
+      senren: 'https://testr2china.neoorigin.cn/Games/senren/v9.html',
       senrenbanka: 'senrenbanka/'
     };
     function paint(id) {
