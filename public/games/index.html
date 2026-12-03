@@ -6,7 +6,13 @@
 <meta name="theme-color" content="#212121">
 <title>Opao Games Portal</title>
 <link rel="icon" type="image/png" href="/logo.png">
-<link rel="stylesheet" href="assets/css/portal.css?v=14">
+<link rel="stylesheet" href="assets/css/portal.css?v=15">
+<script>
+  // 门户整页开启跨源隔离（Changed 的 wasm 引擎需要 SharedArrayBuffer），
+  // 使用 credentialless 以保证千恋的跨域 iframe 仍能加载。
+  window.coi = { coepCredentialless: function () { return true; }, quiet: true };
+</script>
+<script src="coi-serviceworker.min.js"></script>
 </head>
 <body>
 <div class="shell">
@@ -15,11 +21,19 @@
   <button class="menuBtn" id="menuBtn" aria-label="menu">
     <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3zm0-5h18v-2H3zm0-7v2h18V6z"/></svg>
   </button>
+  <button class="gameBack" id="gameBack">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>
+    返回
+  </button>
   <a class="brand" href="./">
     <img src="/logo.png" alt="">
     <span>Opao Games Portal</span>
   </a>
   <div class="spacer"></div>
+  <button class="abtn" id="fsBtn" title="全屏">
+    <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7zm-2-4h2V7h3V5H5zm12 7h-3v2h5v-5h-2zM14 5v2h3v3h2V5z"/></svg>
+    <span>全屏</span>
+  </button>
   <a class="abtn" href="#feedback" title="反馈">
     <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
     <span>反馈</span>
@@ -104,7 +118,7 @@
         <section class="sec mobileGames">
           <h2>游戏</h2>
           <div class="divider"></div>
-          <p class="gameHint">点击卡片会在当前页面直接打开。千恋＊万花首次进入需要下载 2.36GB；Changed 首次下载约 82MB（引擎 43MB + 游戏包 39MB）。两者之后都走浏览器缓存。</p>
+          <p class="gameHint">点击卡片进入游戏主页，再点「开始游戏」即可在当前页面内打开，不会跳转或新开标签页。千恋＊万花首次进入需要下载 2.36GB；Changed 首次下载约 82MB（引擎 43MB + 游戏包 39MB）。两者之后都走浏览器缓存。</p>
           <div class="gameGrid">
             <a class="mcard default" href="#senren" data-game="senren" data-card="senren">
               <span class="badge rec">默认 · 完整版</span>
@@ -127,22 +141,93 @@
       </div>
 
     </div>
+
+    <div class="detailView" id="detailView">
+      <div class="detailInner">
+        <div class="detailTop">
+          <img class="cover" id="dCover" alt="">
+          <div class="info">
+            <h1 id="dTitle">游戏</h1>
+            <p class="desc" id="dDesc"></p>
+            <div class="btns">
+              <button class="btn contained lg" id="dPlayBtn">开始游戏</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="detailBody">
+          <ul class="sideTabs">
+            <li><button class="active" data-tab="tabAbout">游戏介绍</button></li>
+            <li><button data-tab="tabSettings">设置</button></li>
+            <li><button data-tab="tabSave">存档</button></li>
+          </ul>
+          <div class="tabContent">
+            <div class="tabpane active" id="tabAbout">
+              <div class="settingsSection">
+                <h3>游戏信息</h3>
+                <div class="dlrow"><span class="label">引擎</span><span id="dEngine"></span></div>
+                <div class="dlrow"><span class="label">首次下载</span><span id="dSize"></span></div>
+                <div class="dlrow"><span class="label">操作方式</span><span id="dControls"></span></div>
+              </div>
+            </div>
+
+            <div class="tabpane" id="tabSettings">
+              <div class="settingsSection" data-game-only="changed">
+                <h3>声音</h3>
+                <div class="row">
+                  <span class="label">游戏音量<small>对音乐、音效整体生效</small></span>
+                  <div class="rangeWrap">
+                    <input class="range" id="setVolume" type="range" min="0" max="100" step="1">
+                    <span class="rangeval" id="volumeVal">70%</span>
+                  </div>
+                </div>
+                <div class="row">
+                  <span class="label">静音<small>关闭全部游戏声音</small></span>
+                  <label class="switch"><input type="checkbox" id="setMuted"><span class="track"></span><span class="thumb"></span></label>
+                </div>
+              </div>
+              <hr class="sep" data-game-only="changed">
+              <div class="settingsSection" data-game-only="changed">
+                <h3>操作</h3>
+                <div class="row">
+                  <span class="label">显示触屏按键<small>手机 / 平板上的方向键与 A、B、C 按钮</small></span>
+                  <label class="switch"><input type="checkbox" id="setPad"><span class="track"></span><span class="thumb"></span></label>
+                </div>
+              </div>
+              <p class="note" data-game-only="senren">千恋＊万花在游戏内自带设置菜单，请在游戏中调整。</p>
+              <hr class="sep">
+              <div class="row">
+                <span class="label">恢复默认设置</span>
+                <button class="btn text small" id="btnReset">恢复默认</button>
+              </div>
+            </div>
+
+            <div class="tabpane" id="tabSave">
+              <div class="settingsSection">
+                <h3>存档说明</h3>
+                <p class="note" data-game-only="changed">Changed 使用游戏内自带的存档系统：在游戏菜单里选择「存档」写入浏览器本地存储，下次进入时读取。</p>
+                <p class="note" data-game-only="changed">触屏模式下也可以使用画面上的 SAVE STATE / LOAD STATE 按钮快速保存或读取即时存档。</p>
+                <p class="note" data-game-only="senren">千恋＊万花使用游戏内自带的存档系统，存档保存在当前浏览器中。</p>
+                <p class="note">存档仅保存在当前浏览器，清除浏览器数据会同时清除存档，请注意备份。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="gameView" id="gameView">
       <iframe id="gameFrame" title="千恋＊万花" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>
     </div>
   </main>
 </div>
 
-<button class="gameBack" data-home="1">
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></svg>
-  游戏库
-</button>
 <div class="backdrop" id="backdrop"></div>
 <div class="drawer" id="drawer">
   <div class="drawerPad">Opao Games Portal</div>
 </div>
 
 </div>
-<script src="assets/js/portal.js?v=14"></script>
+<script src="assets/js/portal.js?v=15"></script>
 </body>
 </html>

@@ -29,14 +29,17 @@
    - 加 mkxp-z 核心 wasm（约 43MB），首次进入共需下载约 82MB，之后走缓存
 6. 前端与门户接入
    - Nostalgist.js 构建产物直接放在 `public/games/coi/`（assets / wasm / changed.mkxpz）
-   - 多线程 wasm 需要 `SharedArrayBuffer`，页面通过 `coi-serviceworker` 开启跨源隔离
-   - `public/games/coi/play.html` 是与门户同款的隔离播放页：侧栏保留，
-     游戏画布直接铺在主区域（不是 iframe），点击侧栏即在同一标签内打开
-   - 普通门户 `public/games/` 不开启隔离，千恋的跨域 iframe 不受影响
+   - 多线程 wasm 需要 `SharedArrayBuffer`，整个门户 `public/games/` 通过
+     `coi-serviceworker` 开启跨源隔离（COEP 使用 `credentialless`，千恋的跨域 iframe 仍能加载）
+   - 门户使用**同一个播放器** `#gameFrame`：千恋与 Changed 都在首页内打开，不再有独立播放页
+   - `public/games/coi/embed.html` 是 Changed 的 iframe 内容页，只包含游戏画布与触摸手柄
+   - 门户为每个游戏提供主页（封面 / 简介 / 游戏信息 / 开始游戏）和设置页（音量、静音、触摸按键）
 
 ## 已验证
 - [x] 标题画面 / 中文字体
 - [x] 开场演出 → 地图与角色移动
 - [x] 无 Ruby 异常（控制台无 `mkxp-z exception`）
-- [x] 隔离播放页 `crossOriginIsolated = true`，标题画面与触摸按键正常
-- [x] 门户侧栏 / 移动端抽屉 / 游戏卡片均出现 Changed
+- [x] 门户页面 `crossOriginIsolated = true`，Changed iframe 继承隔离并正常渲染
+- [x] 音量设置实时作用于游戏音频（主增益 0.7 → 0.4）
+- [x] 触摸手柄在画布之上可见可点（点 C 进入开场）
+- [x] 返回按钮 / 游戏主页 / 侧栏与抽屉入口正常

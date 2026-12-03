@@ -1,11 +1,29 @@
-/* Opao Games — portal settings/tabs/cache/save */
+/* Opao Games — portal: welcome / game detail / shared player / settings */
 (() => {
   'use strict';
+
   const KEY = 'opao.settings.v1';
-  const DEFAULTS = {
-    music: 30, sfx: 70, quality: 'high', shadows: true, hpBars: true,
-    difficulty: 1, showFps: false, touchSide: 'right',
-    musicOn: true, sfxOn: true, dragSelect: true, preloadMusic: true, subtitle: true, fx: true
+  const DEFAULTS = { volume: 70, muted: false, touchPad: true };
+
+  const GAMES = {
+    senren: {
+      title: '千恋＊万花',
+      cover: 'assets/img/senren-cover.jpg',
+      desc: '由柚子社（Yuzusoft）制作的恋爱冒险游戏。以温泉小镇为舞台，围绕神刀“丛雨丸”与三位女主角展开的和风奇幻故事。',
+      engine: 'Kirikiri 引擎 / Web',
+      size: '约 2.36GB（首次进入下载）',
+      controls: '鼠标 / 触屏',
+      src: 'https://testr2china.neoorigin.cn/Games/senren/v10.html'
+    },
+    changed: {
+      title: 'Changed',
+      cover: 'assets/img/changed-cover.jpg',
+      desc: 'RPG Maker VX 制作的冒险游戏。在被未知液体改造身体后，于封闭的研究所中探索、躲避危险并寻找出路。',
+      engine: 'RPG Maker VX / mkxp-z WebAssembly',
+      size: '约 82MB（引擎 43MB + 游戏包 39MB，首次进入下载）',
+      controls: '键盘方向键 / 触屏虚拟按键',
+      src: '/games/coi/embed.html'
+    }
   };
 
   function load() {
@@ -46,7 +64,6 @@
     const backdrop = document.getElementById('backdrop');
     const sidebar = document.querySelector('.sidebar');
     if (!btn || !drawer || !sidebar) return;
-    // 复用侧栏内容
     drawer.appendChild(sidebar.querySelector('.list').cloneNode(true));
     const close = () => { drawer.classList.remove('open'); backdrop.classList.remove('show'); };
     btn.addEventListener('click', () => {
@@ -57,215 +74,228 @@
     drawer.addEventListener('click', e => { if (e.target.closest('a')) close(); });
   }
 
+  const settings = load();
+
+  function applySettings() {
+    const frame = document.getElementById('gameFrame');
+    if (!frame) return;
+    try {
+      const api = frame.contentWindow && frame.contentWindow.__opao;
+      if (!api) return;
+      api.setVolume(settings.volume);
+      api.setMuted(settings.muted);
+      api.setPadVisible(settings.touchPad !== false);
+    } catch (e) {}
+  }
+
   function initSettings() {
     const $ = (id) => document.getElementById(id);
-    if (!$('set-difficulty')) return;
-    const s = load();
+    const vol = $('setVolume');
+    if (!vol) return;
+    const volVal = $('volumeVal');
+    const muted = $('setMuted');
+    const pad = $('setPad');
 
-    const difficulty = $('set-difficulty');
-    const quality = $('set-quality');
-    const qualityGroup = $('qualityGroup');
-    const shadows = $('set-shadows'), hpBars = $('set-hpbars'), fps = $('set-fps');
-    const music = $('set-music'), sfxV = $('set-sfx');
-    const musicOn = $('set-musicon'), sfxOn = $('set-sfxon');
-    const dragSelect = $('set-dragselect'), preload = $('set-preload');
-    const lang = $('set-lang'), subtitle = $('set-subtitle'), fx = $('set-fx');
-    const musicVal = $('musicVal'), sfxVal = $('sfxVal');
-
-    function paintQuality() {
-      if (!qualityGroup) return;
-      qualityGroup.querySelectorAll('button').forEach(b => {
-        b.classList.toggle('on', b.dataset.q === s.quality);
-      });
-    }
     function paint() {
-      difficulty.value = String(s.difficulty);
-      quality.value = s.quality;
-      shadows.checked = !!s.shadows;
-      hpBars.checked = !!s.hpBars;
-      fps.checked = !!s.showFps;
-      music.value = s.music;
-      sfxV.value = s.sfx;
-      musicVal.textContent = s.music + '%';
-      sfxVal.textContent = s.sfx + '%';
-      if (musicOn) musicOn.checked = s.musicOn !== false;
-      if (sfxOn) sfxOn.checked = s.sfxOn !== false;
-      if (dragSelect) dragSelect.checked = s.dragSelect !== false;
-      if (preload) preload.checked = s.preloadMusic === false; // “减少预读”= 不预加载
-      if (subtitle) subtitle.value = s.subtitle === false ? '0' : '1';
-      if (fx) fx.value = s.fx === false ? 'close' : 'open';
-      paintQuality();
+      vol.value = settings.volume;
+      if (volVal) volVal.textContent = settings.volume + '%';
+      if (muted) muted.checked = !!settings.muted;
+      if (pad) pad.checked = settings.touchPad !== false;
     }
-    function commit(silent) {
-      s.difficulty = Number(difficulty.value) | 0;
-      s.quality = quality.value;
-      s.shadows = shadows.checked;
-      s.hpBars = hpBars.checked;
-      s.showFps = fps.checked;
-      s.music = Number(music.value) | 0;
-      s.sfx = Number(sfxV.value) | 0;
-      if (musicOn) s.musicOn = musicOn.checked;
-      if (sfxOn) s.sfxOn = sfxOn.checked;
-      if (dragSelect) s.dragSelect = dragSelect.checked;
-      if (preload) s.preloadMusic = !preload.checked;
-      if (subtitle) s.subtitle = subtitle.value === '1';
-      if (fx) s.fx = fx.value === 'open';
-      save(s);
+
+    vol.addEventListener('input', () => {
+      settings.volume = Number(vol.value) | 0;
+      if (volVal) volVal.textContent = settings.volume + '%';
+      save(settings);
+      applySettings();
+    });
+    if (muted) muted.addEventListener('change', () => {
+      settings.muted = muted.checked;
+      save(settings);
+      applySettings();
+    });
+    if (pad) pad.addEventListener('change', () => {
+      settings.touchPad = pad.checked;
+      save(settings);
+      applySettings();
+    });
+    const reset = $('btnReset');
+    if (reset) reset.addEventListener('click', () => {
+      Object.assign(settings, DEFAULTS);
+      save(settings);
       paint();
-      if (!silent) toast('设置已保存，下次进入游戏生效');
-    }
+      applySettings();
+      toast('已恢复默认设置');
+    });
 
-    [difficulty, shadows, hpBars, fps, musicOn, sfxOn, dragSelect, preload, subtitle, fx]
-      .filter(Boolean).forEach(el => el.addEventListener('change', () => commit()));
-    quality.addEventListener('change', () => commit());
-    if (qualityGroup) {
-      qualityGroup.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-        quality.value = b.dataset.q;
-        s.quality = b.dataset.q;
-        save(s);
-        paintQuality();
-        toast('画质已设置为：' + b.textContent.trim());
-      }));
-    }
-    music.addEventListener('input', () => {
-      musicVal.textContent = music.value + '%';
-      s.music = Number(music.value) | 0; save(s);
-    });
-    sfxV.addEventListener('input', () => {
-      sfxVal.textContent = sfxV.value + '%';
-      s.sfx = Number(sfxV.value) | 0; save(s);
-    });
-    music.addEventListener('change', () => toast('音乐音量已保存'));
-    sfxV.addEventListener('change', () => toast('音效音量已保存'));
-
-    $('btnSaveSet')?.addEventListener('click', () => commit());
-    $('btnResetSet')?.addEventListener('click', () => {
-      Object.assign(s, DEFAULTS); save(s); paint(); toast('已恢复默认设置');
-    });
     paint();
   }
 
-  function initCache() {
-    const btn = document.getElementById('btnClearCache');
-    if (btn) {
-      btn.addEventListener('click', async () => {
-        try {
-          if (window.caches) {
-            const keys = await caches.keys();
-            await Promise.all(keys.map(k => caches.delete(k)));
-          }
-          toast('本地缓存已清除');
-        } catch (e) { toast('清除失败，请刷新页面'); }
-      });
-    }
-    const est = document.getElementById('cacheSize');
-    if (est && navigator.storage && navigator.storage.estimate) {
-      navigator.storage.estimate().then(({ usage }) => {
-        if (usage) est.textContent = (usage / 1048576).toFixed(1) + ' MB';
-      }).catch(() => {});
-    }
-  }
-
-  function initSave() {
-    const exportBtn = document.getElementById('btnExport');
-    const importInput = document.getElementById('importFile');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify({ game: 'rusted-warfare', settings: load(), ts: Date.now() }, null, 2)],
-          { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'opao-rusted-warfare-save.json';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        toast('存档已导出');
-      });
-    }
-    if (importInput) {
-      importInput.addEventListener('change', () => {
-        const f = importInput.files[0];
-        if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          try {
-            const data = JSON.parse(r.result);
-            save(Object.assign(load(), data.settings || {}));
-            toast('存档已导入，刷新后生效');
-            setTimeout(() => location.reload(), 700);
-          } catch (e) { toast('文件格式不正确'); }
-        };
-        r.readAsText(f);
-      });
-    }
-  }
-
-  function initGameView() {
+  function initRouter() {
     const main = document.getElementById('mainArea');
     const frame = document.getElementById('gameFrame');
-    if (!main || !frame) return;
+    const detail = document.getElementById('detailView');
+    if (!main || !frame || !detail) return;
     const page = document.querySelector('.page');
-    const SRC = {
-      senren: 'https://testr2china.neoorigin.cn/Games/senren/v10.html',
-      changed: '/games/coi/play.html'
-    };
+    const $ = (id) => document.getElementById(id);
+    let current = null;
+
     function paint(id) {
       document.querySelectorAll('.gitem').forEach(a => a.classList.remove('selected'));
       const sel = id ? document.querySelector('.sidebar .gitem[data-game="' + id + '"]') : document.querySelector('[data-home]');
       if (sel) sel.classList.add('selected');
-      document.querySelectorAll('.mcard').forEach(c => {
-        c.classList.toggle('active', !!id && c.dataset.card === id);
+      document.querySelectorAll('.mcard').forEach(c => c.classList.toggle('active', !!id && c.dataset.card === id));
+    }
+
+    function fill(id) {
+      const g = GAMES[id];
+      if (!g) return;
+      $('dCover').src = g.cover;
+      $('dCover').alt = g.title;
+      $('dTitle').textContent = g.title;
+      $('dDesc').textContent = g.desc;
+      $('dEngine').textContent = g.engine;
+      $('dSize').textContent = g.size;
+      $('dControls').textContent = g.controls;
+      frame.title = g.title;
+      document.querySelectorAll('[data-game-only]').forEach(el => {
+        el.style.display = el.dataset.gameOnly === id ? '' : 'none';
       });
     }
-    function open(id, push, play) {
-      if (!SRC[id]) return;
-      // Changed 的引擎需要跨源隔离，不能在普通页面里直接 iframe：
-      // 跳到同样外观的隔离播放页，仍然在当前标签内打开。
-      if (id === 'changed') { location.href = SRC.changed; return; }
-      if (frame.getAttribute('src') !== SRC[id]) frame.src = SRC[id];
-      main.classList.add('gameMode');
-      if (page) page.classList.toggle('gameMode', !!play);
+
+    function showDetail(id) {
+      current = id;
+      fill(id);
+      main.classList.remove('gameMode');
+      main.classList.add('detailMode');
+      page && page.classList.remove('gameMode');
+      document.body.classList.remove('playing');
       paint(id);
-      if (push !== false) history.replaceState(null, '', '#' + (play ? 'play' : id));
+      main.scrollTop = 0;
+      history.replaceState(null, '', '#' + id);
+    }
+
+    function showWelcome() {
+      current = null;
+      main.classList.remove('gameMode', 'detailMode');
+      page && page.classList.remove('gameMode');
+      document.body.classList.remove('playing');
+      paint(null);
+      history.replaceState(null, '', location.pathname);
+    }
+
+    function play(id) {
+      const g = GAMES[id];
+      if (!g) return;
+
+      // Changed 依赖跨源隔离；若 SW 还没接管，先刷新一次（最多两次，避免循环重定向）
+      if (id === 'changed' && !window.crossOriginIsolated) {
+        const tries = Number(sessionStorage.getItem('opao.coi.tries') || 0);
+        if (tries < 2) {
+          sessionStorage.setItem('opao.coi.tries', String(tries + 1));
+          toast('正在准备运行环境，请稍候…');
+          setTimeout(() => location.reload(), 700);
+        } else {
+          toast('当前浏览器无法启用跨源隔离，Changed 暂不可用');
+        }
+        return;
+      }
+      if (window.crossOriginIsolated) sessionStorage.removeItem('opao.coi.tries');
+
+      current = id;
+      fill(id);
+      main.classList.remove('detailMode');
+      main.classList.add('gameMode');
+      page && page.classList.add('gameMode');
+      document.body.classList.add('playing');
+      if (frame.getAttribute('src') !== g.src) frame.src = g.src;
+      paint(id);
+      history.replaceState(null, '', '#play');
+      applySettings();
+      setTimeout(() => {
+        try { frame.contentWindow.focus(); } catch (e) {}
+        applySettings();
+      }, 400);
       const drawer = document.getElementById('drawer');
       const backdrop = document.getElementById('backdrop');
       if (drawer) drawer.classList.remove('open');
       if (backdrop) backdrop.classList.remove('show');
     }
-    function close(push) {
-      main.classList.remove('gameMode');
-      if (page) page.classList.remove('gameMode');
-      paint(null);
-      if (push !== false) history.replaceState(null, '', location.pathname);
+
+    function route() {
+      const h = location.hash.replace(/^#/, '');
+      if (h === 'play') play(current || 'senren');
+      else if (GAMES[h]) showDetail(h);
+      else showWelcome();
     }
+
+    $('dPlayBtn').addEventListener('click', () => play(current || 'senren'));
+    $('gameBack').addEventListener('click', () => {
+      if (current) showDetail(current);
+      else showWelcome();
+    });
+
     document.addEventListener('click', (e) => {
       const g = e.target.closest('[data-game]');
-      if (g) { e.preventDefault(); open(g.dataset.game); return; }
+      if (g) { e.preventDefault(); showDetail(g.dataset.game); return; }
       const h = e.target.closest('[data-home]');
-      if (h) { e.preventDefault(); close(); }
+      if (h) { e.preventDefault(); showWelcome(); }
     });
+
     window.addEventListener('message', (e) => {
-      if (e.origin !== new URL(SRC.senren).origin) return;
-      if (e.data && e.data.type === 'opao-play') open('senren', true, true);
+      if (e.origin !== new URL(GAMES.senren.src).origin) return;
+      if (e.data && e.data.type === 'opao-play') play('senren');
     });
-    window.addEventListener('hashchange', () => {
-      const id = location.hash.replace(/^#/, '');
-      if (id === 'play') open('senren', false, true);
-      else if (id) open(id, false, false);
-      else close(false);
+
+    window.addEventListener('hashchange', route);
+
+    frame.addEventListener('load', () => { applySettings(); });
+
+    // 设置面板可能在游戏开始后才调整，定时同步给游戏
+    setInterval(() => {
+      if (main.classList.contains('gameMode')) applySettings();
+    }, 1500);
+
+    route();
+  }
+
+  function initFullscreen() {
+    const btn = document.getElementById('fsBtn');
+    const view = document.getElementById('gameView');
+    if (!btn || !view) return;
+    const update = () => {
+      const on = !!document.fullscreenElement;
+      btn.title = on ? '退出全屏' : '全屏';
+      btn.querySelector('span').textContent = on ? '退出全屏' : '全屏';
+    };
+    btn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        const p = view.requestFullscreen && view.requestFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      } else {
+        document.exitFullscreen && document.exitFullscreen();
+      }
     });
-    const initial = location.hash.replace(/^#/, '');
-    if (initial === 'play') open('senren', false, true);
-    else if (initial) open(initial, false, false);
+    document.addEventListener('fullscreenchange', update);
+    update();
+  }
+
+  // 清理旧版 /games/coi/ 播放页注册的 Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(list => {
+      list.forEach(r => {
+        if (r.scope === location.origin + '/games/coi/') r.unregister();
+      });
+    }).catch(() => {});
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     initTabs();
     initDrawer();
     initSettings();
-    initCache();
-    initSave();
-    initGameView();
+    initRouter();
+    initFullscreen();
   });
 
-  window.OpaoGames = { load, save, toast, DEFAULTS };
+  window.OpaoGames = { load, save, toast, DEFAULTS, GAMES };
 })();

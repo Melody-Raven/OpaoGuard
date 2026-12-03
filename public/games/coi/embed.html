@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN" style="height: 100%">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Changed</title>
+<link rel="stylesheet" crossorigin href="./assets/index-lP0ZUypO.css">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #000; font-family: Roboto, sans-serif; color: #fff; }
+
+  /* 画布铺满 iframe */
+  #nostalgist-canvas {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    z-index: 1;
+  }
+  #spinner-target {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2;
+    pointer-events: none !important;
+  }
+  #progressbar-target { pointer-events: none !important; }
+  #user-activation-prompt {
+    pointer-events: auto !important;
+    cursor: pointer;
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+
+  /* 触摸手柄必须在画布之上 */
+  #gamepad-target {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 3 !important;
+    pointer-events: none !important;
+  }
+  #gamepad-target > * { pointer-events: auto !important; }
+  canvas { outline: none !important; }
+
+  /* 顶部一排按钮避开门户返回按钮 */
+  #gamepad-save-state, #gamepad-load-state,
+  #gamepad-fast-forward, #gamepad-slow-motion { top: 73px !important; }
+</style>
+</head>
+<body style="height: 100%; overflow: hidden; background-color: #000;">
+
+<div id="spinner-target">
+  <div id="progressbar-target" style="display: none; width: 70px; height: 70px; margin: 40vh auto 0"></div>
+  <p id="user-activation-prompt">▶</p>
+</div>
+<canvas id="nostalgist-canvas" width="1000" height="852"></canvas>
+<div id="gamepad-target"></div>
+
+<script>
+  // 在 Emscripten 启动前确定画布尺寸（铺满 iframe）
+  (function () {
+    function size() {
+      var w = Math.max(1, window.innerWidth);
+      var h = Math.max(1, window.innerHeight);
+      document.querySelectorAll('canvas').forEach(function (cv) {
+        cv.style.position = 'fixed';
+        cv.style.left = '0px';
+        cv.style.top = '0px';
+        cv.style.width = w + 'px';
+        cv.style.height = h + 'px';
+        cv.style.zIndex = '1';
+        if (cv.id === 'nostalgist-canvas') { cv.width = w; cv.height = h; }
+      });
+    }
+    size();
+    window.addEventListener('resize', size);
+    new MutationObserver(size).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+
+<script>
+  // 音量桥接：在游戏音频链路上插入主增益，供门户设置页实时调节
+  (function () {
+    var settings = {};
+    try { settings = JSON.parse(localStorage.getItem('opao.settings.v1') || '{}'); } catch (e) {}
+    var state = {
+      volume: typeof settings.volume === 'number' ? settings.volume : 70,
+      muted: !!settings.muted
+    };
+    var contexts = [];
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (AC && window.AudioNode) {
+      var origConnect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (dest) {
+        try {
+          if (dest && dest instanceof AudioDestinationNode) {
+            var ctx = dest.context;
+            if (!ctx.__opaoGain) {
+              var gain = ctx.createGain();
+              gain.__opaoGain = true;
+              gain.gain.value = state.muted ? 0 : state.volume / 100;
+              origConnect.call(gain, dest);
+              ctx.__opaoGain = gain;
+              contexts.push(ctx);
+            }
+            if (this !== ctx.__opaoGain) {
+              return origConnect.call(this, ctx.__opaoGain);
+            }
+          }
+        } catch (e) {}
+        return origConnect.apply(this, arguments);
+      };
+    }
+    function apply() {
+      contexts.forEach(function (ctx) {
+        if (ctx.__opaoGain) ctx.__opaoGain.gain.value = state.muted ? 0 : state.volume / 100;
+      });
+    }
+    window.__opao = {
+      setVolume: function (v) { state.volume = Math.max(0, Math.min(100, Number(v) || 0)); apply(); },
+      setMuted: function (m) { state.muted = !!m; apply(); },
+      setPadVisible: function (v) {
+        var el = document.getElementById('gamepad-target');
+        if (el) el.style.display = v ? '' : 'none';
+      },
+      isReady: function () { return !!contexts.length; },
+      state: function () {
+        var ctx = contexts[0];
+        return {
+          volume: state.volume,
+          muted: state.muted,
+          contexts: contexts.length,
+          gain: ctx && ctx.__opaoGain ? ctx.__opaoGain.gain.value : null
+        };
+      }
+    };
+  })();
+</script>
+
+<script type="module" crossorigin src="./assets/index-CcqBw8We.js"></script>
+</body>
+</html>
