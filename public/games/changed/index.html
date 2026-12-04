@@ -1,16 +1,493 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Changed · 跳转中…</title>
-<script>
-  // Changed 页面已迁移到 R2 CDN（与千恋万花同源托管）
-  location.replace('https://testr2china.neoorigin.cn/Games/changed/index.html');
-</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#303030">
+<title>Changed · Web 完整版</title>
+<link rel="icon" type="image/png" href="./assets/logo.png">
+<style>
+  :root {
+    --primary: #ABC7FF;
+    --bg: #303030;
+    --paper: #424242;
+    --text: #fff;
+    --text2: rgba(255,255,255,.7);
+    --divider: rgba(255,255,255,.12);
+    --err: #f44336;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Hiragino Kaku Gothic ProN",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  .page { height: 100%; overflow-y: auto; overflow-x: hidden; }
+  .inner { padding: 16px; max-width: 980px; margin: 0 auto; }
+  @media (min-width: 600px) { .inner { padding: 24px; } }
+
+  /* 头部：封面 + 信息 */
+  .head { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  @media (min-width: 900px) { .head { flex-direction: row; gap: 24px; } }
+  .cover { display: block; width: 100%; height: auto; flex-shrink: 0; align-self: flex-start; border-radius: 2px; }
+  @media (min-width: 900px) { .cover { width: 460px; max-width: 45%; } }
+  .info { min-width: 0; display: flex; flex-direction: column; flex: 1; }
+  h1 {
+    font-size: 1.6rem; font-weight: 400; line-height: 1.235;
+    margin-bottom: .35em;
+  }
+  @media (min-width: 900px) { h1 { font-size: 2.125rem; } }
+  .intro { font-size: 14px; line-height: 1.43; color: var(--text2); white-space: pre-line; }
+  .actions { margin-top: auto; padding-top: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .actwrap { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .actwrap.grow { flex: 1 1 280px; }
+  .note { font-size: 14px; line-height: 1.43; color: var(--text2); }
+
+  /* MUI Button */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1.75; letter-spacing: .02846em;
+    border: 0; border-radius: 4px; cursor: pointer; outline: 0;
+    text-transform: none; white-space: nowrap;
+    transition: background-color 250ms cubic-bezier(.4,0,.2,1), box-shadow 250ms;
+  }
+  .btn .ic { display: inline-flex; margin-right: 8px; margin-left: -4px; }
+  .btn:active { box-shadow: 0 5px 5px -3px rgba(0,0,0,.2),0 8px 10px 1px rgba(0,0,0,.14),0 3px 14px 2px rgba(0,0,0,.12); }
+  .btn.contained { background: var(--primary); color: rgba(0,0,0,.87); padding: 8px 22px; box-shadow: 0 3px 5px -1px rgba(0,0,0,.2),0 6px 10px 0 rgba(0,0,0,.14),0 1px 18px 0 rgba(0,0,0,.12); }
+  .btn.contained:hover { background: #8fb2f0; }
+  .btn.contained:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.3); box-shadow: none; cursor: default; }
+  .btn.outlined { background: transparent; color: var(--primary); border: 1px solid rgba(171,199,255,.5); padding: 5px 15px; font-size: 14px; }
+  .btn.outlined:hover { background: rgba(171,199,255,.08); }
+  .btn.outlined.err { color: var(--err); border-color: rgba(244,67,54,.5); }
+  .btn.outlined.err:hover { background: rgba(244,67,54,.08); }
+  .btn.textb { background: transparent; color: var(--primary); padding: 6px 8px; font-size: 14px; }
+  .btn.textb:hover { background: rgba(171,199,255,.08); }
+  .icbtn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent;
+    color: var(--text2); cursor: pointer; flex-shrink: 0;
+  }
+  .icbtn:hover { background: rgba(255,255,255,.08); }
+
+  /* 下载进度 */
+  .dlrow { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; max-width: 360px; }
+  .bar { flex: 1; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(171,199,255,.25); position: relative; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .2s linear; }
+  .dltext { margin-top: 10px; font-size: 14px; line-height: 1.43; color: var(--text2); }
+  .dlblock { flex: 1 1 280px; max-width: 360px; min-width: 0; }
+
+  /* MUI Tabs */
+  .tabs { display: flex; min-height: 48px; border-bottom: 1px solid var(--divider); margin-top: 8px; position: relative; }
+  .tab {
+    border: 0; background: transparent; cursor: pointer; outline: 0;
+    font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.25; letter-spacing: .04em;
+    color: var(--text2); padding: 12px 16px; position: relative;
+  }
+  .tab.on { color: var(--primary); }
+  .tab .ind { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
+  .tab.on .ind { height: 2px; background: var(--primary); }
+
+  /* 分区列表 */
+  .pane { display: none; padding-top: 16px; }
+  .pane.on { display: block; }
+  .sect { margin-bottom: 24px; }
+  .sect h3 { font-size: 14px; font-weight: 500; color: rgba(255,255,255,.9); margin: 0 4px 8px; }
+  .list { background: var(--paper); border-radius: 4px; overflow: hidden; }
+  .row { display: flex; align-items: center; padding: 14px 16px; gap: 16px; }
+  .row + .row { border-top: 1px solid var(--divider); }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .txt b { display: block; font-size: 16px; font-weight: 400; line-height: 1.5; }
+  .row .txt small { display: block; font-size: 14px; line-height: 1.43; color: var(--text2); margin-top: 3px; }
+
+  /* MUI Switch */
+  .sw { position: relative; width: 58px; height: 38px; padding: 12px; flex-shrink: 0; cursor: pointer; }
+  .sw input { display: none; }
+  .sw .track { position: absolute; left: 12px; right: 12px; top: 50%; height: 14px; transform: translateY(-50%); border-radius: 7px; background: rgba(255,255,255,.3); transition: background-color 150ms; }
+  .sw .thumb { position: absolute; left: 12px; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: #bababa; transform: translateY(-50%); box-shadow: 0 2px 1px -1px rgba(0,0,0,.2),0 1px 1px 0 rgba(0,0,0,.14),0 1px 3px 0 rgba(0,0,0,.12); transition: left 150ms cubic-bezier(.4,0,.2,1), background-color 150ms; }
+  .sw input:checked ~ .track { background: rgba(171,199,255,.5); }
+  .sw input:checked ~ .thumb { left: 26px; background: var(--primary); }
+
+  /* MUI Slider */
+  .slider { -webkit-appearance: none; appearance: none; width: 160px; height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--primary) 0%, var(--primary) var(--v,70%), rgba(255,255,255,.3) var(--v,70%)); outline: 0; cursor: pointer; }
+  .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); box-shadow: 0 2px 1px -1px rgba(0,0,0,.2),0 1px 1px 0 rgba(0,0,0,.14),0 1px 3px 0 rgba(0,0,0,.12); }
+  .slider::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--primary); }
+  .rangeval { font-size: 14px; color: var(--text2); min-width: 40px; text-align: right; }
+
+  /* 对话框 */
+  .dlgmask { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+  .dlgmask.on { display: flex; }
+  .dlg { background: var(--paper); border-radius: 4px; padding: 20px 24px; max-width: 340px; width: 100%; box-shadow: 0 11px 15px -7px rgba(0,0,0,.2),0 24px 38px 3px rgba(0,0,0,.14),0 9px 46px 8px rgba(0,0,0,.12); }
+  .dlg b { display: block; font-size: 16px; font-weight: 500; line-height: 1.5; }
+  .dlg p { font-size: 14px; line-height: 1.43; color: var(--text2); margin-top: 8px; }
+  .dlg .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  /* snackbar */
+  .snack { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: #4d4d4d; color: #fff; font-size: 14px; padding: 8px 16px; border-radius: 4px; box-shadow: 0 3px 5px -1px rgba(0,0,0,.2); opacity: 0; pointer-events: none; transition: all .25s; z-index: 120; }
+  .snack.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
 </head>
 <body>
-<p style="font-family:sans-serif;color:#666;padding:2em">正在进入 Changed…如果没有自动跳转，
-<a href="https://testr2china.neoorigin.cn/Games/changed/index.html" style="color:#abc7ff">点这里</a>。</p>
+<div class="page">
+  <div class="inner">
+
+    <div class="head">
+      <img class="cover" src="./assets/changed-cover.jpg" alt="Changed">
+      <div class="info">
+        <h1>Changed</h1>
+        <p class="intro">RPG Maker VX 制作的冒险解谜游戏。在被未知液体改造身体后，于封闭的研究所中探索、躲避危险并寻找出路。</p>
+        <div class="actions">
+          <div class="actwrap" id="actArea"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-tab="set">设置<span class="ind"></span></button>
+      <button class="tab" data-tab="dl">下载<span class="ind"></span></button>
+      <button class="tab" data-tab="save">存档<span class="ind"></span></button>
+    </div>
+
+    <div class="pane on" id="pane-set">
+      <div class="sect">
+        <h3>声音</h3>
+        <div class="list">
+          <div class="row">
+            <div class="txt"><b>游戏音量</b><small>对音乐、音效整体生效</small></div>
+            <input class="slider" id="setVolume" type="range" min="0" max="100" step="1">
+            <span class="rangeval" id="volumeVal">70%</span>
+          </div>
+          <div class="row">
+            <div class="txt"><b>静音</b><small>关闭全部游戏声音</small></div>
+            <label class="sw"><input type="checkbox" id="setMuted"><span class="track"></span><span class="thumb"></span></label>
+          </div>
+        </div>
+      </div>
+      <div class="sect">
+        <h3>操作</h3>
+        <div class="list">
+          <div class="row">
+            <div class="txt"><b>显示触屏按键</b><small>手机 / 平板上的方向键与 A、B、C 按钮</small></div>
+            <label class="sw"><input type="checkbox" id="setPad"><span class="track"></span><span class="thumb"></span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-dl">
+      <div class="sect">
+        <h3>下载到本地</h3>
+        <div class="list">
+          <div class="row">
+            <div class="txt"><b>全部内容</b><small>下载引擎与完整游戏数据，游玩过程中不会再触发下载</small></div>
+            <button class="btn outlined" id="btnRedl" disabled>下载</button>
+          </div>
+        </div>
+        <p class="dltext" id="dlTabText">未下载。</p>
+      </div>
+      <div class="sect">
+        <h3>本地缓存</h3>
+        <div class="list">
+          <div class="row">
+            <div class="txt"><b>已占用空间</b><small>引擎 + 游戏包在本地的缓存大小</small></div>
+            <button class="btn outlined err" id="btnClear" disabled>清除</button>
+            <span class="rangeval" id="cacheSize" style="min-width:64px">计算中...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-save">
+      <div class="sect">
+        <h3>存档</h3>
+        <div class="list">
+          <div class="row">
+            <div class="txt"><b>即时存档</b><small>游戏中按 F2 保存、F4 读取；F6 / F7 切换槽位，F1 打开 RetroArch 菜单</small></div>
+          </div>
+          <div class="row">
+            <div class="txt"><b>游戏内存档</b><small>使用游戏菜单内的存档功能，数据保存在当前浏览器中</small></div>
+          </div>
+          <div class="row">
+            <div class="txt"><b>备份提示</b><small>清除浏览器数据会同时清除存档，请注意备份</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="dlgmask" id="dlgMask">
+  <div class="dlg">
+    <b id="dlgTitle"></b>
+    <p id="dlgText"></p>
+    <div class="acts">
+      <button class="btn textb" id="dlgCancel">取消</button>
+      <button class="btn textb" id="dlgOk">确定</button>
+    </div>
+  </div>
+</div>
+<div class="snack" id="snack"></div>
+
+<script>
+(function () {
+  var CACHE = 'opao-changed-v1';
+  // 页面与 js/css 在 GitHub；只有大资源在 R2
+  var R2 = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/changed';
+  var FILES = [
+    { path: './mkxp-z_libretro.js', size: 258192 },
+    { path: R2 + '/mkxp-z_libretro.wasm', size: 42540998 },
+    { path: R2 + '/changed_v2.mkxpz', size: 40740648 }
+  ];
+  var TOTAL = FILES.reduce(function (a, f) { return a + f.size; }, 0);
+  var GAME_URL = 'game.html';
+  var state = 'checking'; // checking | idle | downloading | ready | error
+  var mainBtnHandler = null;
+
+  function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+  var IC_PLAY = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  var IC_DL = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
+  var IC_CLOSE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
+
+  var actArea = document.getElementById('actArea');
+  var btnRedl = document.getElementById('btnRedl');
+  var btnClear = document.getElementById('btnClear');
+  var cacheSizeEl = document.getElementById('cacheSize');
+  var dlTabText = document.getElementById('dlTabText');
+  var snack = document.getElementById('snack');
+  var snackTimer = null;
+
+  function toast(msg, isErr) {
+    snack.textContent = msg;
+    snack.style.color = isErr ? '#ff8a80' : '#fff';
+    snack.classList.add('on');
+    clearTimeout(snackTimer);
+    snackTimer = setTimeout(function () { snack.classList.remove('on'); }, 2400);
+  }
+
+  function confirmDlg(title, text) {
+    return new Promise(function (res) {
+      var mask = document.getElementById('dlgMask');
+      document.getElementById('dlgTitle').textContent = title;
+      document.getElementById('dlgText').textContent = text;
+      mask.classList.add('on');
+      document.getElementById('dlgOk').onclick = function () { mask.classList.remove('on'); res(true); };
+      document.getElementById('dlgCancel').onclick = function () { mask.classList.remove('on'); res(false); };
+      mask.onclick = function (e) { if (e.target === mask) { mask.classList.remove('on'); res(false); } };
+    });
+  }
+
+  /* 动作区渲染 */
+  function render() {
+    var html = '';
+    if (state === 'checking') {
+      html = '<button class="btn contained" disabled>' + IC_PLAY + '开始游戏</button><span class="note">正在检查...</span>';
+    } else if (state === 'idle') {
+      html = '<button class="btn contained" id="mainBtn">' + IC_DL + '开始下载</button><span class="note">首次进入需下载约 ' + mb(TOTAL) + '，下载完成后可开始游戏。</span>';
+    } else if (state === 'downloading') {
+      html = '<div class="dlblock" id="dlBlock"><div class="dlrow">' +
+        '<div class="bar"><i id="dlFill"></i></div>' +
+        '<button class="icbtn" id="dlCancel" title="取消">' + IC_CLOSE + '</button></div>' +
+        '<p class="dltext" id="dlText">准备下载...</p></div>';
+    } else if (state === 'ready') {
+      html = '<button class="btn contained" id="mainBtn">' + IC_PLAY + '开始游戏</button>';
+    } else if (state === 'error') {
+      html = '<button class="btn contained" id="mainBtn">' + IC_DL + '重试下载</button><span class="note" id="errNote"></span>';
+    }
+    actArea.innerHTML = html;
+    var b = document.getElementById('mainBtn');
+    if (b) b.addEventListener('click', function () {
+      if (state === 'ready') launch();
+      else if (state === 'idle' || state === 'error') download();
+    });
+    var c = document.getElementById('dlCancel');
+    if (c) c.addEventListener('click', function () { abortDl(); });
+    var en = document.getElementById('errNote');
+    if (en) en.textContent = errMsg || '';
+    syncDlTab();
+  }
+
+  var errMsg = '';
+  var dlDone = 0;
+  var abortCtl = null;
+
+  function setProgress(bytes) {
+    dlDone = bytes;
+    var pct = Math.min(100, Math.round(bytes / TOTAL * 100));
+    var fill = document.getElementById('dlFill');
+    var text = document.getElementById('dlText');
+    if (fill) fill.style.width = pct + '%';
+    if (text) text.textContent = '全部内容　' + pct + '%　' + mb(bytes) + ' / ' + mb(TOTAL);
+    if (state === 'downloading' && dlTabText) dlTabText.textContent = '全部内容　' + pct + '%　' + mb(bytes) + ' / ' + mb(TOTAL);
+  }
+
+  function syncDlTab() {
+    if (state === 'downloading') { btnRedl.disabled = true; btnRedl.textContent = '下载中...'; }
+    else if (state === 'ready') { btnRedl.disabled = false; btnRedl.textContent = '重新下载'; }
+    else if (state === 'checking') { btnRedl.disabled = true; btnRedl.textContent = '下载'; }
+    else { btnRedl.disabled = false; btnRedl.textContent = '下载'; }
+    btnClear.disabled = !(cacheBytes > 0);
+  }
+
+  /* 缓存 */
+  async function cacheInfo() {
+    var have = 0, bytes = 0;
+    if (!window.caches) return { have: 0, bytes: 0 };
+    var cache = await caches.open(CACHE).catch(function () { return null; });
+    if (!cache) return { have: 0, bytes: 0 };
+    for (var i = 0; i < FILES.length; i++) {
+      var key = new URL(FILES[i].path, location.href).pathname;
+      var res = await cache.match(key).catch(function () { return null; });
+      if (res) { have++; bytes += Number(res.headers.get('Content-Length') || 0) || FILES[i].size; }
+    }
+    return { have: have, bytes: bytes };
+  }
+
+  var cacheBytes = 0;
+  async function refreshCacheSize() {
+    var info = await cacheInfo();
+    cacheBytes = info.bytes;
+    cacheSizeEl.textContent = info.bytes ? mb(info.bytes) : '0 MB';
+    return info;
+  }
+
+  function abortDl() {
+    if (abortCtl) { abortCtl.abort(); }
+  }
+
+  async function download() {
+    state = 'downloading';
+    errMsg = '';
+    render();
+    abortCtl = new AbortController();
+    var cache = window.caches ? await caches.open(CACHE).catch(function () { return null; }) : null;
+    var info = await cacheInfo();
+    var done = info.bytes;
+    setProgress(done);
+
+    for (var i = 0; i < FILES.length; i++) {
+      var f = FILES[i];
+      var key = new URL(f.path, location.href).pathname;
+      if (cache) {
+        var exist = await cache.match(key).catch(function () { return null; });
+        if (exist) continue;
+      }
+      var res;
+      try { res = await fetch(f.path, { cache: 'reload', signal: abortCtl.signal }); }
+      catch (e) {
+        if (e && e.name === 'AbortError') { state = 'idle'; render(); return; }
+        errMsg = '网络错误'; state = 'error'; render(); toast('下载失败：网络错误', true); return;
+      }
+      if (!res.ok) { errMsg = 'HTTP ' + res.status; state = 'error'; render(); toast('下载失败：HTTP ' + res.status, true); return; }
+      try {
+        if (res.body && res.body.tee) {
+          var parts = res.body.tee();
+          var put = cache ? cache.put(key, new Response(parts[1], { status: 200, headers: res.headers })).catch(function () {}) : Promise.resolve();
+          var reader = parts[0].getReader();
+          var got = 0;
+          while (true) {
+            var chunk = await reader.read();
+            if (chunk.done) break;
+            got += chunk.value.byteLength;
+            setProgress(done + got);
+          }
+          await put;
+          done += got;
+        } else {
+          var buf = await res.arrayBuffer();
+          if (cache) await cache.put(key, new Response(buf, { status: 200, headers: res.headers })).catch(function () {});
+          done += buf.byteLength;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') { state = 'idle'; render(); return; }
+        errMsg = '写入缓存失败'; state = 'error'; render(); toast('下载失败：写入缓存失败', true); return;
+      }
+      setProgress(done);
+    }
+
+    await refreshCacheSize();
+    state = 'ready';
+    render();
+    toast('下载完成');
+  }
+
+  function launch() {
+    try { sessionStorage.setItem('opao.settings.v1', localStorage.getItem('opao.settings.v1') || '{}'); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ type: 'opao-launch' }, '*'); } catch (e) {}
+    // 自身跳转到 game.html：门户 iframe 内 = 留在 opao.today/games/#play；
+    // 独立打开时 = 顶级游戏页（同样有 SW 隔离）
+    location.href = GAME_URL;
+  }
+
+  btnRedl.addEventListener('click', async function () {
+    if (state === 'downloading') return;
+    var ok = await confirmDlg('重新下载', '清除本地缓存后重新下载约 ' + mb(TOTAL) + '，确定吗？');
+    if (!ok) return;
+    if (window.caches) await caches.delete(CACHE).catch(function () {});
+    cacheBytes = 0;
+    cacheSizeEl.textContent = '0 MB';
+    await refreshCacheSize();
+    download();
+  });
+
+  btnClear.addEventListener('click', async function () {
+    var ok = await confirmDlg('清除缓存', '清除后需要重新下载才能开始游戏，确定吗？');
+    if (!ok) return;
+    if (window.caches) await caches.delete(CACHE).catch(function () {});
+    cacheBytes = 0;
+    cacheSizeEl.textContent = '0 MB';
+    state = 'idle';
+    render();
+    toast('已清除缓存');
+  });
+
+  /* 设置 */
+  var KEY = 'opao.settings.v1';
+  var st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  var volume = typeof st.volume === 'number' ? st.volume : 70;
+  var muted = !!st.muted;
+  var touchPad = st.touchPad !== false;
+  var vol = document.getElementById('setVolume');
+  var volVal = document.getElementById('volumeVal');
+  var mutedEl = document.getElementById('setMuted');
+  var padEl = document.getElementById('setPad');
+  function paintVol() { vol.style.setProperty('--v', volume + '%'); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ volume: volume, muted: muted, touchPad: touchPad })); } catch (e) {} }
+  function paint() {
+    vol.value = volume;
+    volVal.textContent = volume + '%';
+    paintVol();
+    mutedEl.checked = muted;
+    padEl.checked = touchPad;
+  }
+  vol.addEventListener('input', function () { volume = Number(vol.value) | 0; volVal.textContent = volume + '%'; paintVol(); save(); });
+  mutedEl.addEventListener('change', function () { muted = mutedEl.checked; save(); });
+  padEl.addEventListener('change', function () { touchPad = padEl.checked; save(); });
+  paint();
+
+  /* 标签页 */
+  document.querySelectorAll('.tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (b) { b.classList.remove('on'); });
+      document.querySelectorAll('.pane').forEach(function (p) { p.classList.remove('on'); });
+      btn.classList.add('on');
+      document.getElementById('pane-' + btn.dataset.tab).classList.add('on');
+    });
+  });
+
+  /* 初始化 */
+  (async function () {
+    render();
+    await refreshCacheSize();
+    var info = await cacheInfo();
+    if (info.have === FILES.length) { state = 'ready'; }
+    else { state = 'idle'; }
+    render();
+  })();
+})();
+</script>
 </body>
 </html>

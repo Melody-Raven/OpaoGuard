@@ -114,8 +114,8 @@
 <script>
   // 单页切换：游戏卡片 → 就地打开对应详情页（iframe），返回时卸载 iframe
   (function () {
-    var SENREN_URL = 'https://testr2china.neoorigin.cn/Games/senren/v10.html';
-    var CHANGED_URL = 'https://testr2china.neoorigin.cn/Games/changed/index.html';
+    var SENREN_URL = './senren/v10.html';
+    var CHANGED_URL = './changed/index.html';
     var frames = { senren: document.getElementById('frame-senren'), changed: document.getElementById('frame-changed') };
     var views = { senren: document.getElementById('view-senren'), changed: document.getElementById('view-changed') };
     var current = null;

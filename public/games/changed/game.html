@@ -5,29 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Changed</title>
 <link rel="stylesheet" crossorigin href="./assets/index-lP0ZUypO.css">
-<script>
-  // 独立打开时自举跨源隔离 SW（页面层级与旧 /games/changed/ 一致）
-  (function () {
-    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-    if (navigator.serviceWorker.controller) return;
-    var KEY = 'opao.changed.gameReload';
-    function reloadOnce() {
-      var n = 0;
-      try { n = Number(sessionStorage.getItem(KEY) || 0); } catch (e) {}
-      if (n >= 3) return;
-      try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
-      location.reload();
-    }
-    navigator.serviceWorker.register('./coi-sw-v2.js', { scope: './' }).then(function () {
-      navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
-      navigator.serviceWorker.ready.then(function () {
-        setTimeout(function () {
-          if (!navigator.serviceWorker.controller) reloadOnce();
-        }, 800);
-      });
-    }).catch(function () {});
-  })();
-</script>
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; background: #000; font-family: Roboto, sans-serif; color: #fff; }
   #spinner-target { position: fixed !important; inset: 0 !important; z-index: 2; pointer-events: none !important; }
@@ -93,7 +70,7 @@
 <canvas id="nostalgist-canvas" width="1000" height="852"></canvas>
 <div id="gamepad-target"></div>
 <div class="loading-splash" id="opaoSplash">
-  <img class="loading-splash-logo" src="./assets/logo-senren.png" alt="">
+  <img class="loading-splash-logo" src="./assets/logo.png" alt="">
   <div class="loading-splash-bar"><div class="loading-splash-fill" id="opaoSplashFill" style="width:0%"></div></div>
   <div class="loading-splash-error" id="opaoSplashError" style="display:none"></div>
 </div>
@@ -165,6 +142,8 @@
   (function () {
     if (!window.fetch || !window.caches) return;
     var CACHE = 'opao-changed-v1';
+    // 页面/js/css 在 GitHub；只有大资源在 R2
+    var R2_ORIGIN = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev';
     var SIZES = {
       '/mkxp-z_libretro.wasm': 42540998,
       '/mkxp-z_libretro.js': 258192,
@@ -208,7 +187,7 @@
       var url;
       try { url = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href); }
       catch (e) { return orig(input, init); }
-      if (url.origin !== location.origin) return orig(input, init);
+      if (url.origin !== location.origin && url.origin !== R2_ORIGIN) return orig(input, init);
       var matched = null;
       for (var i = 0; i < SUFFIX.length; i++) {
         if (url.pathname.slice(-SUFFIX[i].length) === SUFFIX[i]) { matched = SUFFIX[i]; break; }
@@ -216,16 +195,21 @@
       if (!matched) return orig(input, init);
       var method = (init && init.method) || (input && input.method) || 'GET';
       if (method !== 'GET') return orig(input, init);
+      // 大资源统一指向 R2；引擎 js 留在本页目录
+      var targetUrl = matched === '/mkxp-z_libretro.js'
+        ? url
+        : new URL(R2_ORIGIN + '/Games/changed' + matched);
+      var key = targetUrl.pathname;
       return caches.open(CACHE).catch(function () { return null; }).then(function (cache) {
-        if (!cache) return orig(input, init);
-        return cache.match(url.pathname).then(function (hit) {
+        if (!cache) return orig(targetUrl.href, init);
+        return cache.match(key).then(function (hit) {
           if (hit) {
             addBytes(SIZES[matched]);
             return hit;
           }
-          return orig(input, init).then(function (res) {
+          return orig(targetUrl.href, init).then(function (res) {
             if (!res || !res.ok) return res;
-            try { cache.put(url.pathname, res.clone()); } catch (e) {}
+            try { cache.put(key, res.clone()); } catch (e) {}
             if (res.body && res.body.tee) {
               var parts = res.body.tee();
               (function consume(reader) {
