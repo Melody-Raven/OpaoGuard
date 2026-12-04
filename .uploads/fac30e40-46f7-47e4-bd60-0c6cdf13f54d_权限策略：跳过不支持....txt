@@ -1,0 +1,147 @@
+权限策略：跳过不支持的功能名称“autoplay”。 2 index.html
+权限策略：跳过不支持的功能名称“autoplay”。 index.html:286:46
+[INFO] Setting real canvas size: 1920 x 907 index-CcqBw8We.js:39:21881
+[WARN] [Config] "savefile_directory" is not a directory, ignoring... index-CcqBw8We.js:39:21916
+[WARN] [Config] "savestate_directory" is not a directory, ignoring... index-CcqBw8We.js:39:21916
+[INFO] === Build ======================================= index-CcqBw8We.js:39:21916
+[INFO] Capabilities: �� index-CcqBw8We.js:39:21916
+[INFO] Version: 1.22.2 index-CcqBw8We.js:39:21916
+[INFO] Built: Oct 21 2026 index-CcqBw8We.js:39:21916
+[INFO] ================================================= index-CcqBw8We.js:39:21916
+[INFO] [Input] Found input driver: "rwebinput". index-CcqBw8We.js:39:21916
+[INFO] [Override] Redirecting save file to "/home/web_user/retroarch/saves/mkxp-z/aHR0cHM6Ly90ZXN0cjJjaGluYS5uZW9vcmlnaW4uY24vR2FtZXMvY2hhbmdlZC9jaGFuZ2VkLm1reHB6.srm". index-CcqBw8We.js:39:21916
+[INFO] [Override] Redirecting save state to "/home/web_user/retroarch/states/mkxp-z/aHR0cHM6Ly90ZXN0cjJjaGluYS5uZW9vcmlnaW4uY24vR2FtZXMvY2hhbmdlZC9jaGFuZ2VkLm1reHB6.state". index-CcqBw8We.js:39:21916
+[INFO] [Environ] GET_LOG_INTERFACE. index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/core.cpp:1476] mkxp-z version 2.4.2/5cd3203 index-CcqBw8We.js:39:21916
+[INFO] [Environ] GET_VFS_INTERFACE. Core requested version >= V3, providing V3. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_KEYBOARD_CALLBACK. index-CcqBw8We.js:39:21916
+[INFO] [Content] Content loading skipped. Implementation will load it on its own. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_PIXEL_FORMAT: XRGB8888. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[INFO] [HW] Requesting unknown context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[INFO] [HW] Requesting unknown context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[ERROR] [HW] Requesting OpenGL context, but RetroArch is compiled against OpenGLES. Cannot use HW context. index-CcqBw8We.js:39:21916
+[ERROR] [Environ] SET_HW_RENDER: Dynamic request HW context failed. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_HW_RENDER, context type: gl. index-CcqBw8We.js:39:21916
+[INFO] [HW] Requesting OpenGLES3 context. index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/core.cpp:1780] Using OpenGL ES 3.x graphics driver index-CcqBw8We.js:39:21916
+[INFO] [Environ] GET_CAN_DUPE: true. index-CcqBw8We.js:39:21916
+[INFO] [Environ] GET_SYSTEM_DIRECTORY: "/home/web_user/retroarch/userdata/system". index-CcqBw8We.js:39:21916
+[INFO] [Environ] GET_CORE_OPTIONS_VERSION. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_CORE_OPTIONS_V2. index-CcqBw8We.js:39:21916
+[INFO] [Environ] GET_SAVE_DIRECTORY: "/home/web_user/retroarch/saves/mkxp-z". index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/core.cpp:1343] Mounted game save directory from "/home/web_user/retroarch/saves/mkxp-z/mkxp-z/Saves/Changed-" index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/util/debugwriter.h:67] Loading path cache... index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/util/debugwriter.h:67] Path cache completed. index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../binding-sandbox/sandbox.cpp:59] RGSS version 2 (RPG Maker VX) index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../binding-sandbox/sandbox.cpp:80] Syntax transform: Compatibility mode (Ruby 1.8.1) index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z stdout] ruby 3.3.10 (2025-10-23 revision 343ea05002) [wasm32-wasip2] index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_FRAME_TIME_CALLBACK. index-CcqBw8We.js:39:21916
+[INFO] [Environ] SET_AUDIO_CALLBACK. index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/core.cpp:1831] Using threaded audio driver index-CcqBw8We.js:39:21916
+[INFO] [SRAM] Skipping SRAM load. index-CcqBw8We.js:39:21916
+[INFO] [Core] Version of libretro API: 1, Compiled against API: 1 index-CcqBw8We.js:39:21916
+[INFO] [Core] Geometry: 544x416, Aspect: 1.308, FPS: 60.00, Sample rate: 44100.00 Hz. index-CcqBw8We.js:39:21916
+[INFO] [Video] Set video size to: 1412x1080. index-CcqBw8We.js:39:21916
+[INFO] [Video] Using HW render, OpenGL driver forced. index-CcqBw8We.js:39:21916
+[INFO] [Video] Using configured "gl" driver for GL HW render. index-CcqBw8We.js:39:21916
+[INFO] [EMSCRIPTEN/WebGL] Dimensions: 64x64. index-CcqBw8We.js:39:21916
+[INFO] [GL] Found GL context: "webgl_emscripten". index-CcqBw8We.js:39:21916
+[INFO] [GL] Detecting screen resolution: 64x64. index-CcqBw8We.js:39:21916
+[INFO] [GL] Vendor: Mozilla, Renderer: ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar. index-CcqBw8We.js:39:21916
+[INFO] [GL] Version: OpenGL ES 2.0 (WebGL 1.0). index-CcqBw8We.js:39:21916
+[WARN] [GL] GLES implementation does not have BGRA8888 extension. index-CcqBw8We.js:39:21916
+[GL] 32-bit path will require conversion. index-CcqBw8We.js:39:21916
+[INFO] [GL] Using resolution 64x64. index-CcqBw8We.js:39:21916
+[INFO] [GL] Default shader backend found: glsl. index-CcqBw8We.js:39:21916
+[INFO] [GL] Using GLSL shader backend. index-CcqBw8We.js:39:21916
+[WARN] [GLSL] Stock GLSL shaders will be used. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Found GLSL vertex shader. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Found GLSL fragment shader. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Linking GLSL program. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Found GLSL vertex shader. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Found GLSL fragment shader. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Linking GLSL program. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Found GLSL vertex shader. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Found GLSL fragment shader. index-CcqBw8We.js:39:21916
+[INFO] [GLSL] Linking GLSL program. index-CcqBw8We.js:39:21916
+[INFO] [GL] Using 1 textures. index-CcqBw8We.js:39:21916
+[INFO] [GL] Loaded 1 program(s). index-CcqBw8We.js:39:21916
+[INFO] [GL] Initializing HW render (1024x1024). index-CcqBw8We.js:39:21916
+[INFO] [GL] Max texture size: 16384 px, renderbuffer size: 16384 px. index-CcqBw8We.js:39:21916
+[INFO] [GL] Supports FBO (render-to-texture). index-CcqBw8We.js:39:21916
+[INFO] [Input] Found joypad driver: "rwebpad". index-CcqBw8We.js:39:21916
+[INFO] [Video] Found display server: "null". index-CcqBw8We.js:39:21916
+[INFO] [Audio] Set audio input rate to: 44100.00 Hz. index-CcqBw8We.js:39:21916
+[INFO] [Audio] Starting threaded audio driver... index-CcqBw8We.js:39:21916
+[INFO] [AudioWorklet] Device rate: 48000 Hz. index-CcqBw8We.js:39:21916
+[INFO] [AudioWorklet] Buffer size: 24576 bytes. index-CcqBw8We.js:39:21916
+[INFO] [Display] Found display driver: "gl". index-CcqBw8We.js:39:21916
+[INFO] [Config] Saved config to "/home/web_user/retroarch/userdata/retroarch.cfg". index-CcqBw8We.js:39:21916
+[INFO] [Playlist] Loading favorites file: "/home/web_user/retroarch/playlists/builtin/content_favorites.lpl". index-CcqBw8We.js:39:21916
+[INFO] [Playlist] Loading history file: "/home/web_user/retroarch/playlists/builtin/content_history.lpl". index-CcqBw8We.js:39:21916
+[INFO] [Playlist] Loading history file: "/home/web_user/retroarch/playlists/builtin/content_music_history.lpl". index-CcqBw8We.js:39:21916
+[ERROR] [Playlist] Cannot push NULL or empty core path into the playlist. index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z @ ../src/core.cpp:332] fluidsynth: error: function fluid_stat is a stub, always returning -1 2 index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/util/debugwriter.h:67] Primary font not found: UmePlus Gothic index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/util/debugwriter.h:67] Fallback font not found: MS Gothic index-CcqBw8We.js:39:21916
+[libretro INFO] [mkxp-z @ ../src/util/debugwriter.h:67] Fallback font not found: Courier New index-CcqBw8We.js:39:21916
+WebGL warning: texSubImage: Texture has not been initialized prior to a partial upload, forcing the browser to clear it. This may be slow.
+WebGL warning: texSubImage: Tex image TEXTURE_2D level 0 is incurring lazy initialization.
+[libretro INFO] [mkxp-z @ ../src/util/debugwriter.h:67] Primary font not found: Arial index-CcqBw8We.js:39:21916
+WebGL warning: texSubImage: Texture has not been initialized prior to a partial upload, forcing the browser to clear it. This may be slow.
+WebGL warning: texSubImage: Tex image TEXTURE_2D level 0 is incurring lazy initialization.
+WebGL warning: texSubImage: Texture has not been initialized prior to a partial upload, forcing the browser to clear it. This may be slow.
+WebGL warning: texSubImage: Tex image TEXTURE_2D level 0 is incurring lazy initialization.
+[libretro INFO] [mkxp-z @ ../src/util/debugwriter.h:67] Primary font not found: Arial 2 index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception] (eval at 028:Game_Interpreter:1684):1:in `command_355': uninitialized constant Game_Interpreter::SteamUserStatsLite (NameError) index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from 028:Game_Interpreter:1684:in `eval' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from 028:Game_Interpreter:1684:in `command_355' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from 028:Game_Interpreter:388:in `execute_command' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from 028:Game_Interpreter:134:in `block in update' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from <internal:kernel>:187:in `loop' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from 028:Game_Interpreter:99:in `update' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from 074:Scene_Map:56:in `update' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from 072:Scene_Base:19:in `block in main' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from <internal:kernel>:187:in `loop' index-CcqBw8We.js:39:21916
+    printErr https://testr2china.neoorigin.cn/Games/changed/assets/index-CcqBw8We.js:39
+    onmessage blob:https://testr2china.neoorigin.cn/eaeec7ce-baba-4000-8827-6b7fcc041433:9
+[libretro ERROR] [mkxp-z exception]        from 072:Scene_Base:16:in `main' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from 098:Main:13:in `<main>' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z exception]        from /Dist/bin/mkxp-z:in `eval' index-CcqBw8We.js:39:21916
+[libretro ERROR] [mkxp-z @ ../src/core.cpp:1613] Game threw an exception; terminating index-CcqBw8We.js:39:21916
+[INFO] Setting real canvas size: 1920 x 657 index-CcqBw8We.js:39:21881
