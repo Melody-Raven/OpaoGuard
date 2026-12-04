@@ -3,15 +3,15 @@
     {
       "id": "senren",
       "title": "千恋＊万花",
-      "desc": "RPG · 恋爱 ADV · Web 完整版",
-      "cover": "./assets/img/senren-cover.jpg",
-      "url": "./senren/v10.html"
+      "desc": "",
+      "cover": "https://testr2china.neoorigin.cn/img/senren-cover.jpg",
+      "url": "./index.html?embed=senren"
     },
     {
       "id": "changed",
       "title": "Changed",
-      "desc": "RPG Maker · 冒险解谜 · Web 完整版",
-      "cover": "./assets/img/changed-cover.jpg",
+      "desc": "",
+      "cover": "https://testr2china.neoorigin.cn/img/changed-cover.jpg",
       "url": "./changed/index.html"
     }
   ]

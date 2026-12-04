@@ -1,0 +1,170 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import Footer from "@/components/Footer.astro";
+import config from "@/config";
+
+type Friend = {
+  name: string;
+  url: string;
+  desc: string;
+  /** 头像地址，可省略；省略时显示站点名首字 */
+  avatar?: string;
+};
+
+// 在这里添加友链即可：name 站点名 / url 地址 / desc 一句话介绍 / avatar 头像
+const friends: Friend[] = [
+  {
+    name: "Opao Games",
+    url: "https://opao.today/games",
+    desc: "Opao博客旗下的游戏库 ",
+    avatar: "/logo.png",
+  },
+  {
+    name: "小辞",
+    url: "https://xiaoci.dev",
+    desc: "写代码的普通人",
+    avatar: "http://q1.qlogo.cn/g?b=qq&nk=2812777076&s=100",
+  },
+];
+---
+
+<Layout
+  title={`友链 | ${config.site.title}`}
+  description={`${config.site.title} 的友情链接`}
+>
+  <Header />
+
+  <Breadcrumb />
+
+  <Main pageTitle="友链" pageDesc="一路同行的朋友们">
+    <ul class="friend-grid">
+      {
+        friends.map(friend => (
+          <li>
+            <a
+              class="friend-card"
+              href={friend.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {friend.avatar ? (
+                <img src={friend.avatar} alt="" width="48" height="48" loading="lazy" />
+              ) : (
+                <span class="friend-avatar" aria-hidden="true">
+                  {friend.name.slice(0, 1)}
+                </span>
+              )}
+              <span class="friend-meta">
+                <strong>{friend.name}</strong>
+                <span>{friend.desc}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <section class="friend-apply">
+      <h2>申请友链</h2>
+      <p>
+        欢迎交换友链。请准备好站点名称、链接、一句话介绍和头像地址，通过
+        <a href="/about/">关于页</a> 里的联系方式发给我，审核通过后会加到上面。
+      </p>
+    </section>
+  </Main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .friend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 8px 0 32px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .friend-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 14px;
+    background: var(--background);
+    text-decoration: none;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s,
+      transform 0.15s;
+  }
+
+  .friend-card:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, var(--background));
+    transform: translateY(-1px);
+  }
+
+  .friend-card img,
+  .friend-avatar {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    object-fit: cover;
+  }
+
+  .friend-avatar {
+    display: grid;
+    place-items: center;
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .friend-meta {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .friend-meta strong {
+    color: var(--foreground);
+    font-size: 15px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .friend-meta span {
+    color: var(--muted-foreground);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .friend-apply h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .friend-apply p {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .friend-apply a {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+</style>

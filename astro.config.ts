@@ -66,6 +66,14 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // 跨源隔离：mkxp-z 引擎（Changed）需要 SharedArrayBuffer，
+    // 本地 dev 直接由服务器下发 COOP/COEP，不再依赖 Service Worker。
+    server: {
+      headers: {
+        "Cross-Origin-Opener-Policy": "same-origin",
+        "Cross-Origin-Embedder-Policy": "credentialless",
+      },
+    },
   },
   fonts: [
     {

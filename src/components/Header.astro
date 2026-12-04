@@ -70,6 +70,11 @@ const navLinks = [
     label: t.nav.about,
     active: isActive("/about"),
   },
+  {
+    href: getRelativeLocaleUrl(locale, "friends"),
+    label: locale.startsWith("zh") ? "友链" : "Friends",
+    active: isActive("/friends"),
+  },
 ];
 ---
 

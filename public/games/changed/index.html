@@ -26,7 +26,7 @@
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
   .page { height: 100%; overflow-y: auto; overflow-x: hidden; }
-  .inner { padding: 16px; max-width: 980px; margin: 0 auto; }
+  .inner { padding: 16px; max-width: 980px; margin: 0; }
   @media (min-width: 600px) { .inner { padding: 24px; } }
 
   /* 头部：封面 + 信息 */
@@ -45,6 +45,12 @@
   .actwrap { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
   .actwrap.grow { flex: 1 1 280px; }
   .note { font-size: 14px; line-height: 1.43; color: var(--text2); }
+
+  /* 下载进度 */
+  .dlblock { flex: 1 1 280px; max-width: 360px; min-width: 0; }
+  .bar { height: 4px; border-radius: 2px; overflow: hidden; background: rgba(171,199,255,.25); }
+  .bar i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .2s linear; }
+  .dltext { margin-top: 10px; font-size: 14px; line-height: 1.43; color: var(--text2); }
 
   /* MUI Button */
   .btn {
@@ -71,13 +77,6 @@
     color: var(--text2); cursor: pointer; flex-shrink: 0;
   }
   .icbtn:hover { background: rgba(255,255,255,.08); }
-
-  /* 下载进度 */
-  .dlrow { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; max-width: 360px; }
-  .bar { flex: 1; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(171,199,255,.25); position: relative; }
-  .bar i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .2s linear; }
-  .dltext { margin-top: 10px; font-size: 14px; line-height: 1.43; color: var(--text2); }
-  .dlblock { flex: 1 1 280px; max-width: 360px; min-width: 0; }
 
   /* MUI Tabs */
   .tabs { display: flex; min-height: 48px; border-bottom: 1px solid var(--divider); margin-top: 8px; position: relative; }
@@ -128,6 +127,7 @@
   .snack { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: #4d4d4d; color: #fff; font-size: 14px; padding: 8px 16px; border-radius: 4px; box-shadow: 0 3px 5px -1px rgba(0,0,0,.2); opacity: 0; pointer-events: none; transition: all .25s; z-index: 120; }
   .snack.on { opacity: 1; transform: translate(-50%, 0); }
 </style>
+<script charset="UTF-8" id="LA_COLLECT" src="https://sdk.51.la/js-sdk-pro.min.js?id=3RzKezSwqK65VSXf&ck=3RzKezSwqK65VSXf&autoTrack=true&hashMode=true&screenRecord=false"></script>
 </head>
 <body>
 <div class="page">
@@ -178,22 +178,11 @@
 
     <div class="pane" id="pane-dl">
       <div class="sect">
-        <h3>下载到本地</h3>
-        <div class="list">
-          <div class="row">
-            <div class="txt"><b>全部内容</b><small>下载引擎与完整游戏数据，游玩过程中不会再触发下载</small></div>
-            <button class="btn outlined" id="btnRedl" disabled>下载</button>
-          </div>
-        </div>
-        <p class="dltext" id="dlTabText">未下载。</p>
-      </div>
-      <div class="sect">
         <h3>本地缓存</h3>
         <div class="list">
           <div class="row">
-            <div class="txt"><b>已占用空间</b><small>引擎 + 游戏包在本地的缓存大小</small></div>
-            <button class="btn outlined err" id="btnClear" disabled>清除</button>
-            <span class="rangeval" id="cacheSize" style="min-width:64px">计算中...</span>
+            <div class="txt"><b>本地缓存</b><small>下载后引擎与游戏包保存在浏览器本地，刷新或下次进入直接开始，不会重复下载</small></div>
+            <button class="btn outlined err" id="btnClear">清除</button>
           </div>
         </div>
       </div>
@@ -204,13 +193,19 @@
         <h3>存档</h3>
         <div class="list">
           <div class="row">
-            <div class="txt"><b>即时存档</b><small>游戏中按 F2 保存、F4 读取；F6 / F7 切换槽位，F1 打开 RetroArch 菜单</small></div>
+            <div class="txt"><b>即时存档</b><small>每 60 秒自动保存一次；也可按 F2 手动保存、F4 读取；F9 打开 RetroArch 菜单</small></div>
           </div>
           <div class="row">
             <div class="txt"><b>游戏内存档</b><small>使用游戏菜单内的存档功能，数据保存在当前浏览器中</small></div>
           </div>
           <div class="row">
             <div class="txt"><b>备份提示</b><small>清除浏览器数据会同时清除存档，请注意备份</small></div>
+          </div>
+          <div class="row">
+            <div class="txt"><b>导入 / 导出存档</b><small>包含游戏内存档与即时存档，可导出到其他浏览器或设备继续玩</small></div>
+            <button class="btn outlined" id="btnSaveExport">导出</button>
+            <button class="btn outlined" id="btnSaveImport">导入</button>
+            <input type="file" id="saveFile" accept=".json,application/json" style="display:none">
           </div>
         </div>
       </div>
@@ -233,43 +228,36 @@
 
 <script>
 (function () {
-  var CACHE = 'opao-changed-v1';
-  // 页面与 js/css 在 GitHub；大资源走 CDN（testr2china），CORS 不可用时自动回落 r2.dev
-  var R2 = 'https://testr2china.neoorigin.cn/Games/changed';
-  var R2_FALLBACK = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/changed';
-  function fetchRes(path, init) {
-    return fetch(path, init).catch(function (err) {
-      if (err && err.name === 'AbortError') throw err;
-      if (String(path).indexOf(R2_FALLBACK) === 0) throw err;
-      return fetch(String(path).replace(R2, R2_FALLBACK), init);
-    });
-  }
-  var FILES = [
-    { path: './mkxp-z_libretro.js', size: 258192 },
-    { path: R2 + '/mkxp-z_libretro.wasm', size: 42540998 },
-    { path: R2 + '/changed_v2.mkxpz', size: 40740648 }
-  ];
-  var TOTAL = FILES.reduce(function (a, f) { return a + f.size; }, 0);
   var GAME_URL = 'game.html';
-  var state = 'checking'; // checking | idle | downloading | ready | error
-  var mainBtnHandler = null;
-
-  function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+  var SPLASH_CACHE = 'opao-changed-v1';
   var IC_PLAY = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-  var IC_DL = '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>';
-  var IC_CLOSE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>';
 
   var actArea = document.getElementById('actArea');
-  var btnRedl = document.getElementById('btnRedl');
   var btnClear = document.getElementById('btnClear');
-  var cacheSizeEl = document.getElementById('cacheSize');
-  var dlTabText = document.getElementById('dlTabText');
   var snack = document.getElementById('snack');
   var snackTimer = null;
 
-  function toast(msg, isErr) {
+  // 必须与 game.html 内嵌引擎完全一致：同样的 path + 期望 hash，
+  // 引擎才会把这里的下载当成它自己的缓存命中。
+  var DB_NAME = 'nostalgist cache for mkxp-z';
+  var FILES = [
+    { path: new URL('./mkxp-z_libretro.js', location.href).toString(), size: 258215, hash: '32cc06deabe4a37426245142067379e262e9efcc3289be918e42ceb3759138a1' },
+    { path: 'https://testr2china.neoorigin.cn/Games/changed/mkxp-z_libretro.wasm', size: 42540998, hash: '613ebf7efb8c18241b45b37efeb0ec62df7b5c9ad999335fb46754eaed0ced0c' },
+    { path: new URL('./changed_v4.mkxpz', location.href).toString(), size: 40740649, hash: '49c3f9e6a28a1a3a74337bd749c6be523a5c7f378187ceb15752016005abf2b5' }
+  ];
+  var TOTAL = FILES.reduce(function (s, f) { return s + f.size; }, 0);
+  var state = 'checking';
+  var doneBytes = 0;
+
+  // 与千恋一致：申请持久化存储，降低缓存被回收的概率
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persisted().then(function (p) {
+      if (!p) return navigator.storage.persist();
+    }).catch(function () {});
+  }
+
+  function toast(msg) {
     snack.textContent = msg;
-    snack.style.color = isErr ? '#ff8a80' : '#fff';
     snack.classList.add('on');
     clearTimeout(snackTimer);
     snackTimer = setTimeout(function () { snack.classList.remove('on'); }, 2400);
@@ -287,185 +275,339 @@
     });
   }
 
-  /* 动作区渲染 */
-  function render() {
-    var html = '';
-    if (state === 'checking') {
-      html = '<button class="btn contained" disabled>' + IC_PLAY + '开始游戏</button><span class="note">正在检查...</span>';
-    } else if (state === 'idle') {
-      html = '<button class="btn contained" id="mainBtn">' + IC_DL + '开始下载</button><span class="note">首次进入需下载约 ' + mb(TOTAL) + '，下载完成后可开始游戏。</span>';
-    } else if (state === 'downloading') {
-      html = '<div class="dlblock" id="dlBlock"><div class="dlrow">' +
-        '<div class="bar"><i id="dlFill"></i></div>' +
-        '<button class="icbtn" id="dlCancel" title="取消">' + IC_CLOSE + '</button></div>' +
-        '<p class="dltext" id="dlText">准备下载...</p></div>';
-    } else if (state === 'ready') {
-      html = '<button class="btn contained" id="mainBtn">' + IC_PLAY + '开始游戏</button>';
-    } else if (state === 'error') {
-      html = '<button class="btn contained" id="mainBtn">' + IC_DL + '重试下载</button><span class="note" id="errNote"></span>';
-    }
-    actArea.innerHTML = html;
-    var b = document.getElementById('mainBtn');
-    if (b) b.addEventListener('click', function () {
-      if (state === 'ready') launch();
-      else if (state === 'idle' || state === 'error') download();
-    });
-    var c = document.getElementById('dlCancel');
-    if (c) c.addEventListener('click', function () { abortDl(); });
-    var en = document.getElementById('errNote');
-    if (en) en.textContent = errMsg || '';
-    syncDlTab();
-  }
-
-  var errMsg = '';
-  var dlDone = 0;
-  var abortCtl = null;
-
-  function setProgress(bytes) {
-    dlDone = bytes;
-    var pct = Math.min(100, Math.round(bytes / TOTAL * 100));
-    var fill = document.getElementById('dlFill');
-    var text = document.getElementById('dlText');
-    if (fill) fill.style.width = pct + '%';
-    if (text) text.textContent = '全部内容　' + pct + '%　' + mb(bytes) + ' / ' + mb(TOTAL);
-    if (state === 'downloading' && dlTabText) dlTabText.textContent = '全部内容　' + pct + '%　' + mb(bytes) + ' / ' + mb(TOTAL);
-  }
-
-  function syncDlTab() {
-    if (state === 'downloading') { btnRedl.disabled = true; btnRedl.textContent = '下载中...'; }
-    else if (state === 'ready') { btnRedl.disabled = false; btnRedl.textContent = '重新下载'; }
-    else if (state === 'checking') { btnRedl.disabled = true; btnRedl.textContent = '下载'; }
-    else { btnRedl.disabled = false; btnRedl.textContent = '下载'; }
-    btnClear.disabled = !(cacheBytes > 0);
-  }
-
-  /* 缓存 */
-  async function cacheInfo() {
-    var have = 0, bytes = 0;
-    if (!window.caches) return { have: 0, bytes: 0 };
-    var cache = await caches.open(CACHE).catch(function () { return null; });
-    if (!cache) return { have: 0, bytes: 0 };
-    for (var i = 0; i < FILES.length; i++) {
-      var key = new URL(FILES[i].path, location.href).pathname;
-      var res = await cache.match(key).catch(function () { return null; });
-      if (res) {
-        // 校验实际字节数，截断的半截文件视为不存在并清掉
-        var ab = await res.arrayBuffer().catch(function () { return null; });
-        if (ab && ab.byteLength === f_size(i)) { have++; bytes += ab.byteLength; }
-        else { cache.delete(key).catch(function () {}); }
-      }
-    }
-    return { have: have, bytes: bytes };
-  }
-  function f_size(i) { return FILES[i].size; }
-
-  var cacheBytes = 0;
-  async function refreshCacheSize() {
-    var info = await cacheInfo();
-    cacheBytes = info.bytes;
-    cacheSizeEl.textContent = info.bytes ? mb(info.bytes) : '0 MB';
-    return info;
-  }
-
-  function abortDl() {
-    if (abortCtl) { abortCtl.abort(); }
-  }
-
-  async function download() {
-    state = 'downloading';
-    errMsg = '';
-    render();
-    abortCtl = new AbortController();
-    var cache = window.caches ? await caches.open(CACHE).catch(function () { return null; }) : null;
-    var info = await cacheInfo();
-    var done = info.bytes;
-    setProgress(done);
-
-    for (var i = 0; i < FILES.length; i++) {
-      var f = FILES[i];
-      var key = new URL(f.path, location.href).pathname;
-      if (cache) {
-        var exist = await cache.match(key).catch(function () { return null; });
-        if (exist) continue;
-      }
-      var res;
-      try { res = await fetchRes(f.path, { cache: 'reload', signal: abortCtl.signal }); }
-      catch (e) {
-        if (e && e.name === 'AbortError') { state = 'idle'; render(); return; }
-        errMsg = '网络错误'; state = 'error'; render(); toast('下载失败：网络错误', true); return;
-      }
-      if (!res.ok) { errMsg = 'HTTP ' + res.status; state = 'error'; render(); toast('下载失败：HTTP ' + res.status, true); return; }
-      try {
-        var got = 0;
-        if (res.body && res.body.tee) {
-          var parts = res.body.tee();
-          var put = cache ? cache.put(key, new Response(parts[1], { status: 200, headers: res.headers })).catch(function () {}) : Promise.resolve();
-          var reader = parts[0].getReader();
-          while (true) {
-            var chunk = await reader.read();
-            if (chunk.done) break;
-            got += chunk.value.byteLength;
-            setProgress(done + got);
-          }
-          await put;
-          done += got;
-        } else {
-          var buf = await res.arrayBuffer();
-          if (cache) await cache.put(key, new Response(buf, { status: 200, headers: res.headers })).catch(function () {});
-          got = buf.byteLength;
-          done += got;
-        }
-        // 完整性校验：字节数不符 = 流被提前断开，作废重下
-        if (got !== f.size) {
-          if (cache) cache.delete(key).catch(function () {});
-          errMsg = '下载不完整（' + mb(got) + ' / ' + mb(f.size) + '），请重试';
-          state = 'error'; render(); toast(errMsg, true); return;
-        }
-      } catch (e) {
-        if (e && e.name === 'AbortError') { state = 'idle'; render(); return; }
-        errMsg = '写入缓存失败'; state = 'error'; render(); toast('下载失败：写入缓存失败', true); return;
-      }
-      setProgress(done);
-    }
-
-    await refreshCacheSize();
-    state = 'ready';
-    render();
-    toast('下载完成');
-  }
-
   function launch() {
     try { sessionStorage.setItem('opao.settings.v1', localStorage.getItem('opao.settings.v1') || '{}'); } catch (e) {}
     try { if (window.parent !== window) window.parent.postMessage({ type: 'opao-launch' }, '*'); } catch (e) {}
-    // 自身跳转到 game.html：门户 iframe 内 = 留在 opao.today/games/#play；
-    // 独立打开时 = 顶级游戏页（同样有 SW 隔离）
     // 预置游戏页的"只刷新一次"标记，避免进游戏时多刷一屏
     try { sessionStorage.setItem('nostalgist status for mkxp-z @ ' + new URL('game.html', location.href).href, 'ready'); } catch (e) {}
     location.href = GAME_URL;
   }
 
-  btnRedl.addEventListener('click', async function () {
+  function mb(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      // Dexie 的 version(2) 实际对应 IndexedDB 的 20，必须对齐，否则读不到引擎缓存
+      var req = indexedDB.open(DB_NAME, 20);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('cache')) db.createObjectStore('cache', { keyPath: 'path' });
+        // 按 Dexie 的建库方式补上 $meta，避免引擎打开时认为结构不一致
+        if (!db.objectStoreNames.contains('$meta')) db.createObjectStore('$meta').add(1, 'version');
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function dbGet(db, path) {
+    return new Promise(function (resolve, reject) {
+      var r = db.transaction('cache', 'readonly').objectStore('cache').get(path);
+      r.onsuccess = function () { resolve(r.result); };
+      r.onerror = function () { reject(r.error); };
+    });
+  }
+  function dbPut(db, rec) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction('cache', 'readwrite');
+      tx.objectStore('cache').put(rec);
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error); };
+    });
+  }
+  function cacheReady() {
+    return openDb().then(function (db) {
+      var chain = Promise.resolve(true);
+      FILES.forEach(function (f) {
+        chain = chain.then(function (ok) {
+          if (!ok) return false;
+          return dbGet(db, f.path).then(function (e) {
+            return !!(e && e.hash === f.hash && e.blob && e.blob.size);
+          });
+        });
+      });
+      return chain.then(function (ok) { db.close(); return ok; }, function (e) { db.close(); throw e; });
+    }).catch(function () { return false; });
+  }
+
+  function setProgress(bytes) {
+    var p = Math.max(0, Math.min(1, bytes / TOTAL));
+    var fill = document.getElementById('barFill');
+    var txt = document.getElementById('dlText');
+    if (fill) fill.style.width = (p * 100).toFixed(1) + '%';
+    if (txt) txt.textContent = '下载中　' + Math.round(p * 100) + '%　' + mb(bytes) + ' / ' + mb(TOTAL);
+  }
+
+  function render() {
+    var html;
+    if (state === 'ready') {
+      html = '<button class="btn contained" id="mainBtn">' + IC_PLAY + '开始游戏</button><span class="note"></span>';
+    } else if (state === 'downloading') {
+      html = '<div class="dlblock"><button class="btn contained" id="mainBtn" disabled>下载中</button><div class="bar" style="margin-top:8px"><i id="barFill"></i></div><p class="dltext" id="dlText">下载中　0%</p></div>';
+    } else if (state === 'checking') {
+      html = '<button class="btn contained" id="mainBtn" disabled>检测中...</button>';
+    } else {
+      html = '<button class="btn contained" id="mainBtn">下载</button><span class="note">首次进入需下载约 ' + mb(TOTAL) + '</span>';
+    }
+    actArea.innerHTML = html;
+    var b = document.getElementById('mainBtn');
+    if (b) b.addEventListener('click', function () {
+      if (state === 'ready') launch();
+      else if (state === 'idle') download();
+    });
+    if (state === 'downloading') setProgress(doneBytes);
+  }
+
+  function fetchWithProgress(url, onBytes) {
+    return fetch(url, { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error(url + ' 返回 ' + res.status);
+      if (!res.body) return res.blob().then(function (b) { onBytes(b.size); return b; });
+      var reader = res.body.getReader();
+      var chunks = [];
+      var got = 0;
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return new Blob(chunks, { type: res.headers.get('Content-Type') || 'application/octet-stream' });
+          chunks.push(r.value);
+          got += r.value.length;
+          onBytes(got);
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+
+  async function download() {
     if (state === 'downloading') return;
-    var ok = await confirmDlg('重新下载', '清除本地缓存后重新下载约 ' + mb(TOTAL) + '，确定吗？');
-    if (!ok) return;
-    if (window.caches) await caches.delete(CACHE).catch(function () {});
-    try { indexedDB.deleteDatabase('nostalgist cache for mkxp-z'); } catch (e) {}
-    cacheBytes = 0;
-    cacheSizeEl.textContent = '0 MB';
-    await refreshCacheSize();
-    download();
-  });
+    state = 'downloading';
+    doneBytes = 0;
+    render();
+    var db = null;
+    try {
+      db = await openDb();
+      for (var i = 0; i < FILES.length; i++) {
+        var f = FILES[i];
+        var hit = await dbGet(db, f.path);
+        if (hit && hit.hash === f.hash && hit.blob && hit.blob.size) {
+          doneBytes += f.size;
+          setProgress(doneBytes);
+          continue;
+        }
+        var base = doneBytes;
+        var blob = await fetchWithProgress(f.path, function (n) { setProgress(base + n); });
+        await dbPut(db, { path: f.path, blob: blob, hash: f.hash });
+        doneBytes = base + blob.size;
+        setProgress(doneBytes);
+      }
+      state = 'ready';
+    } catch (e) {
+      console.error(e);
+      state = 'idle';
+      toast('下载失败：' + (e && e.message ? e.message : e));
+    } finally {
+      if (db) db.close();
+      render();
+    }
+  }
+
+  state = 'checking';
+  render();
+  cacheReady().then(function (ok) { state = ok ? 'ready' : 'idle'; render(); });
 
   btnClear.addEventListener('click', async function () {
-    var ok = await confirmDlg('清除缓存', '清除后需要重新下载才能开始游戏，确定吗？');
+    var ok = await confirmDlg('清除缓存', '清除后下次进入需要重新下载，确定吗？');
     if (!ok) return;
-    if (window.caches) await caches.delete(CACHE).catch(function () {});
-    try { indexedDB.deleteDatabase('nostalgist cache for mkxp-z'); } catch (e) {}
-    cacheBytes = 0;
-    cacheSizeEl.textContent = '0 MB';
+    if (window.caches) await caches.delete(SPLASH_CACHE).catch(function () {});
+    try { indexedDB.deleteDatabase(DB_NAME); } catch (e) {}
+    try { indexedDB.deleteDatabase('opao-changed-autosave'); } catch (e) {}
     state = 'idle';
     render();
     toast('已清除缓存');
+  });
+
+  /* 存档导入导出：直接读写引擎 IDBFS 的数据库（数据库名就是挂载路径） */
+  var saveFileEl = document.getElementById('saveFile');
+
+  function openSaveDb(name, version, storeDefs) {
+    return new Promise(function (resolve, reject) {
+      var req = version ? indexedDB.open(name, version) : indexedDB.open(name);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        (storeDefs || [{ name: 'FILE_DATA', keyPath: 'path' }]).forEach(function (s) {
+          if (db.objectStoreNames.contains(s.name)) return;
+          db.createObjectStore(s.name, s.keyPath ? { keyPath: s.keyPath } : {});
+        });
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('无法打开存档数据库')); };
+      req.onblocked = function () { reject(new Error('存档数据库被占用，请先退出游戏')); };
+    });
+  }
+
+  function dbNames() {
+    if (!indexedDB.databases) return Promise.resolve([]);
+    return indexedDB.databases().then(function (list) {
+      return list.map(function (d) { return d.name; }).filter(Boolean);
+    }).catch(function () { return []; });
+  }
+
+  function listSaveDbs() {
+    return dbNames().then(function (all) {
+      console.log('[opao-saves] databases:', all);
+      // 只导出引擎文件系统的库（名称是路径）和自动存档库，避免把其他游戏的设置一起打包
+      return all.filter(function (n) {
+        return n === 'opao-changed-autosave' || n.charAt(0) === '/';
+      });
+    });
+  }
+
+  function readStore(db, store) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(store, 'readonly');
+      var os = tx.objectStore(store);
+      var keyPath = os.keyPath === null ? null : String(os.keyPath);
+      var rows = [];
+      var cur = os.openCursor();
+      cur.onsuccess = function () {
+        var c = cur.result;
+        if (!c) return resolve({ keyPath: keyPath, rows: rows });
+        rows.push({ k: keyPath ? undefined : c.primaryKey, v: c.value });
+        c.continue();
+      };
+      cur.onerror = function () { reject(cur.error); };
+    });
+  }
+
+  function toB64(v) {
+    var b = v instanceof Uint8Array ? v : new Uint8Array(v);
+    var s = '', CH = 0x8000;
+    for (var i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH));
+    return btoa(s);
+  }
+
+  function fromB64(s) {
+    var bin = atob(s), b = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return b.buffer;
+  }
+
+  function encodeRow(row) {
+    var out = {};
+    Object.keys(row).forEach(function (k) {
+      var v = row[k];
+      if (v instanceof ArrayBuffer) out[k] = { t: 'buf', d: toB64(v) };
+      else if (ArrayBuffer.isView(v)) out[k] = { t: 'buf', d: toB64(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)) };
+      else out[k] = v;
+    });
+    return out;
+  }
+
+  function decodeRow(row) {
+    var out = {};
+    Object.keys(row).forEach(function (k) {
+      var v = row[k];
+      out[k] = (v && v.t === 'buf') ? fromB64(v.d) : v;
+    });
+    return out;
+  }
+
+  async function exportSaves() {
+    var names = await listSaveDbs();
+    var dbs = [];
+    for (var i = 0; i < names.length; i++) {
+      var db;
+      try { db = await openSaveDb(names[i]); } catch (e) { continue; }
+      var stores = [];
+      var storeNames = Array.prototype.slice.call(db.objectStoreNames);
+      for (var j = 0; j < storeNames.length; j++) {
+        var data = null;
+        try { data = await readStore(db, storeNames[j]); } catch (e) {}
+        if (data && data.rows.length) {
+          stores.push({
+            name: storeNames[j],
+            keyPath: data.keyPath,
+            rows: data.rows.map(function (r) { return { k: r.k, v: encodeRow(r.v) }; })
+          });
+        }
+      }
+      if (stores.length) dbs.push({ name: db.name, version: db.version, stores: stores });
+      db.close();
+    }
+    var total = dbs.reduce(function (s, d) { return s + d.stores.reduce(function (a, x) { return a + x.rows.length; }, 0); }, 0);
+    if (!total) { toast('还没有可导出的存档'); return; }
+    var payload = { app: 'opao-changed-saves', version: 2, exportedAt: new Date().toISOString(), dbs: dbs };
+    var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'changed-saves-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    toast('已导出 ' + total + ' 个存档文件');
+  }
+
+  async function importSaves(file) {
+    var text = await file.text();
+    var payload;
+    try { payload = JSON.parse(text); } catch (e) { toast('文件格式不正确'); return; }
+    if (!payload || payload.app !== 'opao-changed-saves' || !Array.isArray(payload.dbs)) { toast('不是有效的存档文件'); return; }
+    var existing = await dbNames();
+    var wrote = 0;
+    try {
+      for (var i = 0; i < payload.dbs.length; i++) {
+        var d = payload.dbs[i];
+        var storeDefs = d.stores.map(function (s) {
+          return { name: s.name, keyPath: (s.keyPath === null || s.keyPath === undefined) ? null : s.keyPath };
+        });
+        var storeNames = storeDefs.map(function (s) { return s.name; });
+        var isFs = d.name.charAt(0) === '/';
+        var db;
+        if (existing.indexOf(d.name) >= 0) {
+          db = await openSaveDb(d.name);
+          var missing = storeDefs.filter(function (s) { return !db.objectStoreNames.contains(s.name); });
+          if (missing.length) {
+            var oldVer = db.version;
+            db.close();
+            // 引擎文件系统库必须是 IDBFS 的版本（21），低版本会导致引擎升级时重复建表失败
+            db = await openSaveDb(d.name, isFs ? 21 : oldVer + 1, storeDefs);
+          }
+        } else {
+          db = await openSaveDb(d.name, isFs ? 21 : (d.version || 1), storeDefs);
+        }
+        await new Promise(function (resolve, reject) {
+          var tx = db.transaction(storeNames, 'readwrite');
+          d.stores.forEach(function (s) {
+            var st = tx.objectStore(s.name);
+            var hasKP = s.keyPath !== null && s.keyPath !== undefined;
+            s.rows.forEach(function (r) {
+              if (r && r.v !== undefined) {
+                if (hasKP) st.put(decodeRow(r.v)); else st.put(decodeRow(r.v), r.k);
+              } else {
+                st.put(decodeRow(r));
+              }
+              wrote++;
+            });
+          });
+          tx.oncomplete = function () { db.close(); resolve(); };
+          tx.onerror = function () { db.close(); reject(tx.error); };
+          tx.onabort = function () { db.close(); reject(tx.error); };
+        });
+      }
+      toast('已导入 ' + wrote + ' 个存档文件，进入游戏后生效');
+    } catch (e) {
+      toast('导入失败：' + (e && e.message ? e.message : e));
+    }
+  }
+
+  document.getElementById('btnSaveExport').addEventListener('click', function () {
+    exportSaves().catch(function (e) { toast('导出失败：' + (e && e.message ? e.message : e)); });
+  });
+  document.getElementById('btnSaveImport').addEventListener('click', function () {
+    saveFileEl.value = '';
+    saveFileEl.click();
+  });
+  saveFileEl.addEventListener('change', function () {
+    var f = saveFileEl.files && saveFileEl.files[0];
+    if (f) importSaves(f);
   });
 
   /* 设置 */
@@ -502,16 +644,6 @@
       document.getElementById('pane-' + btn.dataset.tab).classList.add('on');
     });
   });
-
-  /* 初始化 */
-  (async function () {
-    render();
-    await refreshCacheSize();
-    var info = await cacheInfo();
-    if (info.have === FILES.length) { state = 'ready'; }
-    else { state = 'idle'; }
-    render();
-  })();
 })();
 </script>
 </body>

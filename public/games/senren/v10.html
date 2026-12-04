@@ -14,7 +14,6 @@
    这里把同源的 r2/ 请求重定向到 R2 公共域（带 CORS），其余请求原样放行。 */
 (function(){
   var CDN = 'https://testr2china.neoorigin.cn/Games/senren/';
-  var CDN_FALLBACK = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/senren/';
   var orig = window.fetch.bind(window);
   window.fetch = function(input, init){
     var u;
@@ -22,11 +21,7 @@
     catch(e){ return orig(input, init); }
     var m = u.pathname.match(/^\/games\/senren\/(r2\/.*)$/i);
     if(!m){ return orig(input, init); }
-    var rel = m[1] + u.search;
-    return orig(CDN + rel, init).catch(function(err){
-      if(err && err.name === 'AbortError') throw err;
-      return orig(CDN_FALLBACK + rel, init);
-    });
+    return orig(CDN + m[1] + u.search, init);
   };
 })();
 </script>
@@ -142,6 +137,7 @@ header.MuiAppBar-root{display:none!important}
 div.MuiBox-root.css-yz8bdj{display:none!important}
 html,body,#app{background:#303030!important}
 </style>
+<script charset="UTF-8" id="LA_COLLECT" src="https://sdk.51.la/js-sdk-pro.min.js?id=3RzKezSwqK65VSXf&ck=3RzKezSwqK65VSXf&autoTrack=true&hashMode=true&screenRecord=false"></script>
 </head>
 <body>
   <div id="app"></div>

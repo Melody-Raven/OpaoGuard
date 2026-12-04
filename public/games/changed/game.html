@@ -83,17 +83,50 @@
 
   .loading-splash-error{font-size:16px;max-width:80vw;text-align:center}
 </style>
+<script charset="UTF-8" id="LA_COLLECT" src="https://sdk.51.la/js-sdk-pro.min.js?id=3RzKezSwqK65VSXf&ck=3RzKezSwqK65VSXf&autoTrack=true&hashMode=true&screenRecord=false"></script>
 </head>
 <body>
 <div id="spinner-target">
   <div id="progressbar-target" style="display: none; width: 70px; height: 70px; margin: 40vh auto 0"></div>
   <p id="user-activation-prompt">▶</p>
 </div>
-<canvas id="nostalgist-canvas" width="1000" height="852"></canvas>
+<canvas id="nostalgist-canvas" width="1000" height="852" tabindex="0"></canvas>
 <div id="gamepad-target"></div>
+<script>
+  // iframe 里的引擎只响应"画布"上的键盘事件：一旦点了 ▶ 激活层或别处，
+  // 焦点离开画布，方向键/确认键就全部失效，表现为字幕结束后卡住、无报错。
+  (function () {
+    var cv = document.getElementById('nostalgist-canvas');
+    if (!cv) return;
+    function grab() {
+      try { if (document.activeElement !== cv) cv.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function grabWindow() {
+      try { window.focus(); } catch (e) {}
+      grab();
+    }
+    grabWindow();
+    document.addEventListener('pointerdown', grabWindow, true);
+    window.addEventListener('focus', grabWindow);
+    // ▶ 激活层隐藏后立刻把焦点还给画布
+    var p = document.getElementById('user-activation-prompt');
+    if (p) new MutationObserver(grabWindow).observe(p, { attributes: true, attributeFilter: ['style'] });
+    // 兜底：焦点不在画布时，把按键重新派发到画布，保证第一次按键就能生效
+    ['keydown', 'keyup'].forEach(function (type) {
+      window.addEventListener(type, function (e) {
+        if (document.activeElement === cv) return;
+        grab();
+        try {
+          cv.dispatchEvent(new KeyboardEvent(type, { key: e.key, code: e.code, bubbles: true, cancelable: true }));
+        } catch (err) {}
+      }, true);
+    });
+    setTimeout(grabWindow, 1500);
+    setTimeout(grabWindow, 4000);
+  })();
+</script>
 <div class="loading-splash" id="opaoSplash">
   <img class="loading-splash-logo" src="./assets/logo.png" alt="">
-  <div class="loading-splash-percent" id="opaoSplashPct">0%</div>
   <div class="loading-splash-bar"><div class="loading-splash-fill" id="opaoSplashFill" style="width:0%"></div></div>
   <div class="loading-splash-error" id="opaoSplashError" style="display:none"></div>
 </div>
@@ -110,12 +143,11 @@
         cv.style.width = w + 'px';
         cv.style.height = h + 'px';
         cv.style.zIndex = '1';
-        if (cv.id === 'nostalgist-canvas') { cv.width = w; cv.height = h; }
       });
     }
     size();
     window.addEventListener('resize', size);
-    new MutationObserver(size).observe(document.body, { childList: true, subtree: true });
+    // 不再监听 DOM 变动：重设 canvas.width/height 会清空 WebGL 缓冲区导致画面冻结
   })();
 
   (function () {
@@ -165,23 +197,15 @@
   (function () {
     if (!window.fetch || !window.caches) return;
     var CACHE = 'opao-changed-v1';
-    // 页面/js/css 在 GitHub；大资源走 CDN（testr2china），CORS 不可用时自动回落 r2.dev
+    // 页面/js/css 在 GitHub；大资源统一走 testr2china CDN
     var R2_ORIGIN = 'https://testr2china.neoorigin.cn';
     var R2_PREFIX = R2_ORIGIN + '/Games/changed';
-    var R2_FALLBACK_PREFIX = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/changed';
     function fetchRes(href, init) {
-      return orig(href, init).catch(function (err) {
-        if (err && err.name === 'AbortError') throw err;
-        if (href.indexOf(R2_FALLBACK_PREFIX) === 0) {
-          if (window.__opaoSplash) window.__opaoSplash.error('资源下载失败：CDN 与备用线路均无法访问，请检查网络后刷新重试。');
-          throw err;
-        }
-        return orig(href.replace(R2_PREFIX, R2_FALLBACK_PREFIX), init);
-      });
+      return orig(href, init);
     }
     var SIZES = {
       '/mkxp-z_libretro.wasm': 42540998,
-      '/mkxp-z_libretro.js': 258192,
+      '/mkxp-z_libretro.js': 258215,
       '/changed_v2.mkxpz': 40740648
     };
     var SUFFIX = Object.keys(SIZES);
@@ -209,11 +233,15 @@
     }
     u = requestAnimationFrame(h);
     window.__opaoSplash = {
+      get progress() { return target; },
       set progress(v) { target = Math.max(0, Math.min(1, Number(v) || 0)); },
       set done(v) { done = !!v; },
       error: function (msg) { if (errEl) { errEl.textContent = msg; errEl.style.display = ''; } }
     };
   })();
+    // 资源下载、持久化与进度全部交给 nostalgist 自身（IndexedDB + 自带进度事件），
+    // 这里不再接管 fetch，避免 Cache.put 与引擎缓存各存一份导致重复下载。
+    return;
     var got = 0;
     function addBytes(n) {
       got += n;
@@ -274,15 +302,37 @@
 
   (function () {
     var p = document.getElementById('user-activation-prompt');
-    if (!p) return;
-    function sync() {
-      var d = p.style.display;
-      p.classList.toggle('show', d !== '' && d !== 'none');
-      // 引擎准备就绪（激活提示出现）→ splash 收敛后卸载（kb 的 done 信号）
-      if (d !== '' && d !== 'none' && window.__opaoSplash) window.__opaoSplash.done = true;
+    var doneSet = false;
+    function markDone() {
+      if (doneSet) return;
+      doneSet = true;
+      if (window.__opaoSplash) window.__opaoSplash.done = true;
     }
-    new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] });
-    sync();
+    if (p) {
+      function sync() {
+        var d = p.style.display;
+        var vis = d !== '' && d !== 'none';
+        p.classList.toggle('show', vis);
+        // 引擎准备就绪（激活提示出现）→ splash 收敛后卸载（kb 的 done 信号）
+        if (vis) markDone();
+      }
+      new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] });
+      sync();
+    }
+    // 页面已带用户激活时引擎会跳过 ▶ 等待，不会触发上面的信号；
+    // 用"进度 100% + 已激活"兜底，并保留 15s 硬超时，避免永远卡在 100%。
+    var fullAt = 0;
+    var timer = setInterval(function () {
+      if (doneSet || !window.__opaoSplash) { clearInterval(timer); return; }
+      if (window.__opaoSplash.progress < .999) return;
+      if (!fullAt) fullAt = Date.now();
+      var ua = navigator.userActivation;
+      var waited = Date.now() - fullAt;
+      if ((ua && ua.hasBeenActive && waited > 1200) || waited > 15000) {
+        markDone();
+        clearInterval(timer);
+      }
+    }, 250);
   })();
 
   // 引擎启动失败时在加载页直接给出错误信息，避免黑屏/0% 卡死无提示
@@ -308,6 +358,90 @@
   })();
 </script>
 
-<script type="module" crossorigin src="./assets/index-CcqBw8We.js?v=2"></script>
+<script>
+  // 自动存档：每 60 秒调用引擎的 saveState() 存一份即时存档到 IndexedDB，
+  // 下次启动在 onLaunch 后自动 loadState 恢复，F5 刷新不会丢进度。
+  (function () {
+    var DB_NAME = 'opao-changed-autosave';
+    var STORE = 'state';
+
+    function openDb() {
+      return new Promise(function (resolve) {
+        var req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+      });
+    }
+
+    function saveBlob(blob) {
+      return openDb().then(function (db) {
+        if (!db) return;
+        return new Promise(function (resolve) {
+          var tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(blob, 'auto');
+          tx.oncomplete = function () { db.close(); resolve(); };
+          tx.onerror = function () { db.close(); resolve(); };
+        });
+      }).catch(function () {});
+    }
+
+    function loadBlob() {
+      return openDb().then(function (db) {
+        if (!db) return null;
+        return new Promise(function (resolve) {
+          var tx = db.transaction(STORE, 'readonly');
+          var req = tx.objectStore(STORE).get('auto');
+          req.onsuccess = function () { db.close(); resolve(req.result || null); };
+          req.onerror = function () { db.close(); resolve(null); };
+        });
+      }).catch(function () { return null; });
+    }
+
+    function engine() { return window.__opaoNostalgist || null; }
+
+    function alive() {
+      var z = engine();
+      if (!z) return null;
+      try { z.getEmulator(); return z; } catch (e) { return null; }
+    }
+
+    function snapshot(z) {
+      try {
+        z.saveState().then(function (blob) { if (blob) saveBlob(blob); }).catch(function () {});
+      } catch (e) {}
+    }
+
+    setInterval(function () {
+      var z = alive();
+      if (z && document.visibilityState === 'visible') snapshot(z);
+    }, 60000);
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') { var z = alive(); if (z) snapshot(z); }
+    });
+    window.addEventListener('pagehide', function () { var z = alive(); if (z) snapshot(z); });
+
+    // 启动后恢复最近一次自动存档
+    var wait = setInterval(function () {
+      var z = engine();
+      if (!z) return;
+      clearInterval(wait);
+      var restore = function () {
+        loadBlob().then(function (blob) {
+          if (!blob) return;
+          try { z.loadState(blob).catch(function () {}); } catch (e) {}
+        });
+      };
+      try { z.on('onLaunch', restore); } catch (e) {}
+      try { if (z.getStatus && z.getStatus() === 'running') restore(); } catch (e) {}
+    }, 300);
+  })();
+</script>
+
+<script type="module" crossorigin src="./assets/index-CcqBw8We.js?v=7"></script>
 </body>
 </html>

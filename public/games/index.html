@@ -5,7 +5,155 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#303030">
 <title>Opao Games Portal</title>
-<link rel="icon" type="image/png" href="/logo.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/logo.png">
+<script>
+  /* 合并模式：/games/?embed=senren 复用同一份 index.html 作为千恋内嵌详情页，
+     不再单独加载 senren/v10.html。v7.js 的全局样式与脚本仍隔离在 iframe 文档内，
+     避免污染门户页面。 */
+  (function () {
+    var EMBED = new URLSearchParams(location.search).get('embed');
+    if (!EMBED) return;
+    window.__EMBED__ = EMBED;
+
+    var BASE = '/games/' + EMBED + '/';
+    document.documentElement.classList.add('embed-mode');
+
+    // 让 v7.js 里的相对路径（r2/、slice/、图片等）都解析到对应游戏目录
+    var base = document.createElement('base');
+    base.href = BASE;
+    document.head.appendChild(base);
+
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = BASE + 'assets/index-DHz27bz--v2.css';
+    document.head.appendChild(link);
+
+    var st = document.createElement('style');
+    st.textContent =
+      'html,body{background:#303030!important}' +
+      '#app{display:block!important;position:fixed;inset:0;background:#303030}' +
+      '.shell{display:none!important}' +
+      'header.MuiAppBar-root{display:none!important}' +
+      'div.MuiBox-root.css-yz8bdj{display:none!important}';
+    document.head.appendChild(st);
+
+    /* 游戏资源在 R2：同源 r2/ 请求重定向到公共域（带 CORS） */
+    var CDN = 'https://testr2china.neoorigin.cn/Games/senren/';
+    var orig = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      var u;
+      try { u = new URL(typeof input === 'string' ? input : (input && input.url) || '', document.baseURI); }
+      catch (e) { return orig(input, init); }
+      /* 所有环境统一直连 testr2china（本地同样走 CDN，不走本地代理）。
+         wasm/ 也一并转回 R2：重构时本地二进制已删除。 */
+      var m = u.pathname.match(/^\/games\/([^/]+)\/((?:r2|wasm)\/.*)$/i);
+      if (!m || m[1] !== EMBED) return orig(input, init);
+      return orig(CDN + m[2] + u.search, init);
+    };
+
+    /* slice → R2 Range 转发（流式，保证下载进度实时）
+       小分片写入 Cache Storage；16MB 大块直接流式透传，由 v7.js 自己按 member 缓存 */
+    var origFetch = window.fetch.bind(window);
+    var CACHE_NAME = 'slices-v1';
+    var cachePromise = null;
+    var inflight = new Map();
+    var MAX_CACHE = 4 * 1024 * 1024;
+
+    function getCache() {
+      if (!cachePromise) {
+        cachePromise = (typeof caches !== 'undefined')
+          ? caches.open(CACHE_NAME).catch(function () { return null; })
+          : Promise.resolve(null);
+      }
+      return cachePromise;
+    }
+
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persisted().then(function (p) {
+        if (!p) return navigator.storage.persist();
+      }).catch(function () {});
+    }
+
+    function sliceKey(pak, off, size) {
+      return location.origin + '/__slices__/' + encodeURIComponent(pak) + '/' + off + '/' + size;
+    }
+
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var u;
+      try { u = new URL(url, document.baseURI); } catch (e) { return origFetch(input, init); }
+      var m = u.pathname.match(/\/slice\/(\d+)\/(\d+)\/(.+)$/);
+      if (!m || u.origin !== location.origin) return origFetch(input, init);
+
+      var off = Number(m[1]), size = Number(m[2]);
+      var pak = decodeURIComponent(m[3]);
+      var key = sliceKey(pak, off, size);
+      if (inflight.has(key)) return inflight.get(key);
+
+      var task = (async function () {
+        var cache = await getCache();
+        if (cache) {
+          var hit = await cache.match(key).catch(function () { return null; });
+          if (hit) {
+            var hlen = Number(hit.headers.get('Content-Length') || 0);
+            if (!hlen || hlen === size) {
+              return new Response(hit.body, {status: 206, statusText: 'Partial Content', headers: {
+                'Content-Type': hit.headers.get('X-Type') || 'application/octet-stream',
+                'Content-Length': String(hlen || size)
+              }});
+            }
+            cache.delete(key).catch(function () {});
+          }
+        }
+
+        var target = new URL('r2/' + pak + u.search, document.baseURI).href;
+        var headers = new Headers((init && init.headers) || undefined);
+        headers.set('Range', 'bytes=' + off + '-' + (off + size - 1));
+        var opt = {headers: headers, credentials: 'omit'};
+        if (init && init.signal) opt.signal = init.signal;
+        var res = await origFetch(target, opt);
+        if (res.status !== 200 && res.status !== 206) return res;
+
+        var type = res.headers.get('Content-Type') || 'application/octet-stream';
+        var len = Number(res.headers.get('Content-Length') || 0) || size;
+
+        if (!res.body || !res.body.tee) {
+          var ab = await res.arrayBuffer();
+          return new Response(ab, {status: 206, statusText: 'Partial Content', headers: {
+            'Content-Type': type, 'Content-Length': String(ab.byteLength)
+          }});
+        }
+
+        var pair = res.body.tee();
+        var out = new Response(pair[0], {status: 206, statusText: 'Partial Content', headers: {
+          'Content-Type': type, 'Content-Length': String(len)
+        }});
+
+        if (cache && size <= MAX_CACHE && len === size) {
+          try {
+            var est = await navigator.storage.estimate();
+            if (!est.quota || est.usage + size < est.quota * 0.95) {
+              cache.put(key, new Response(pair[1], {status: 200, headers: {
+                'Content-Type': type,
+                'Content-Length': String(size),
+                'X-Type': type
+              }})).catch(function () {});
+            } else {
+              pair[1].cancel().catch(function () {});
+            }
+          } catch (e) { pair[1].cancel().catch(function () {}); }
+        } else {
+          pair[1].cancel().catch(function () {});
+        }
+        return out;
+      })();
+
+      inflight.set(key, task);
+      task.then(function () { inflight.delete(key); }, function () { inflight.delete(key); });
+      return task;
+    };
+  })();
+</script>
 <style>
   :root { --primary: #ABC7FF; --bg: #303030; --paper: #424242; --text2: rgba(255,255,255,.7); --divider: rgba(255,255,255,.12); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -20,7 +168,7 @@
 
   /* 应用栏 */
   .appbar { flex-shrink: 0; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
-  .appbar img { width: 32px; height: 32px; }
+  .appbar img { width: 48px; height: 48px; }
   .appbar h1 { font-size: 20px; font-weight: 400; letter-spacing: .0125em; flex: 1; min-width: 0; }
   .menuBtn { display: none; border: 0; background: transparent; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; align-items: center; justify-content: center; }
   .menuBtn:hover { background: rgba(255,255,255,.08); }
@@ -53,7 +201,7 @@
   .homeInner { position: absolute; inset: 0; overflow-y: auto; }
   .homePage { max-width: 880px; margin: 0 auto; padding: 32px 24px 48px; }
   .welcome { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  .welcome img { width: 40px; height: 40px; }
+  .welcome img { width: 64px; height: 64px; }
   .welcome h2 { font-size: 2.125rem; font-weight: 400; line-height: 1.17; letter-spacing: .0074em; }
   .intro { display: flex; gap: 24px; align-items: center; margin-bottom: 40px; }
   .intro .txt { flex: 1; min-width: 0; }
@@ -77,7 +225,7 @@
   .acc .accBody { padding: 0 16px 16px; font-size: 14px; line-height: 1.5; color: var(--text2); }
   @media (max-width: 640px) {
     .homePage { padding: 24px 20px 40px; }
-    .welcome img { width: 32px; height: 32px; }
+    .welcome img { width: 48px; height: 48px; }
     .welcome h2 { font-size: 1.5rem; }
     .intro { flex-direction: column; align-items: flex-start; }
     .intro > img { width: 160px; }
@@ -85,18 +233,19 @@
   }
   .loadErr { padding: 24px; font-size: 14px; color: var(--text2); }
 
+  /* 合并模式的游戏容器：门户模式下隐藏 */
+  #app { display: none; }
+
   /* 游戏视图 */
   .gameView { display: none; position: absolute; inset: 0; background: var(--bg); }
   .gameView.on { display: block; }
   .gameView iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
-  .backBtn {
-    position: absolute; top: 8px; left: 8px; z-index: 30;
-    width: 40px; height: 40px; border-radius: 50%; border: 0;
-    background: rgba(0,0,0,.55); color: #fff; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    backdrop-filter: blur(4px);
-  }
-  .backBtn:hover { background: rgba(0,0,0,.75); }
+
+
+  /* 游玩时全屏：隐藏侧边栏、顶栏与返回按钮 */
+  body.playing .appbar,
+  body.playing .sidebar { display: none !important; }
+  body.playing .gameView { position: fixed; inset: 0; z-index: 80; }
 
   @media (max-width: 599px) { .sidebar:not(.open) { visibility: hidden; } }
 </style>
@@ -105,6 +254,7 @@
   // 目的：让内嵌的 Changed iframe（引擎需要 SharedArrayBuffer）继承隔离；
   // 千恋 iframe 在 credentialless 下照常加载。
   (function () {
+    if (window.__EMBED__) return;
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
     var KEY = 'opao.portal.isoReload';
     function reloadOnce() {
@@ -133,6 +283,7 @@
     }).catch(function () {});
   })();
 </script>
+<script charset="UTF-8" id="LA_COLLECT" src="https://sdk.51.la/js-sdk-pro.min.js?id=3RzKezSwqK65VSXf&ck=3RzKezSwqK65VSXf&autoTrack=true&hashMode=true&screenRecord=false"></script>
 </head>
 <body>
 <div class="shell">
@@ -159,7 +310,7 @@
               <p>本站部署了一些在线游戏，您可以完全在线游玩，不需要在设备上下载任何程序，游戏运行在前端实现的虚拟机中。</p>
               <p>游戏资源存储在 Cloudflare R2 并通过 CDN 分发，首次进入游戏需要下载资源包，之后将使用本地缓存加载。</p>
             </div>
-            <img src="/logo.png" alt="">
+            <img src="https://testr2china.neoorigin.cn/img/710445c47638f86cecc8f32b42dd21fc.jpg" alt="">
           </div>
           <h3 class="secTitle">游戏</h3>
           <div class="grid" id="grid"></div>
@@ -180,9 +331,6 @@
         </div>
       </div>
       <div class="gameView" id="gameView">
-        <button class="backBtn" id="backBtn" aria-label="返回">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-        </button>
         <iframe id="gameFrame" title="game" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>
       </div>
     </main>
@@ -190,9 +338,16 @@
 
 </div>
 
+<div id="app"></div>
+
 <script>
   // 游戏清单驱动：侧边栏与卡片全部由 games.json 解析生成，加游戏只改清单
   (function () {
+    // 合并模式：本文件同时作为千恋内嵌详情页，直接加载 v7.js，跳过门户初始化
+    if (window.__EMBED__) {
+      import('/games/senren/v7.js').catch(function (e) { console.error(e); });
+      return;
+    }
     var current = null;
     var grid = document.getElementById('grid');
     var sidebar = document.getElementById('sidebar');
@@ -247,17 +402,38 @@
       current = id;
       if (frame.getAttribute('src') !== g.url) frame.src = g.url;
       gameView.classList.add('on');
+      // 千恋是整页内嵌（embed 模式），打开即全屏，隐藏侧边栏与顶栏
+      document.body.classList.toggle('playing', g.url.indexOf('embed=') >= 0);
       markActive(id);
       closeDrawer();
     }
 
     function showHome() {
       current = null;
+      document.body.classList.remove('playing');
       gameView.classList.remove('on');
       frame.removeAttribute('src');
       markActive(null);
       closeDrawer();
     }
+
+    // 子页面开始游玩时通知父页切全屏；Esc 退出全屏
+    function focusFrame() {
+      try { frame.focus(); } catch (e) {}
+      try { if (frame.contentWindow) frame.contentWindow.focus(); } catch (e) {}
+    }
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'opao-launch') {
+        document.body.classList.add('playing');
+        requestAnimationFrame(focusFrame);
+      }
+    });
+    frame.addEventListener('load', function () {
+      if (document.body.classList.contains('playing')) focusFrame();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') document.body.classList.remove('playing');
+    });
 
     // 窄屏抽屉
     var menuBtn = document.getElementById('menuBtn');
@@ -266,8 +442,6 @@
     document.addEventListener('click', function (e) {
       if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target !== menuBtn && !menuBtn.contains(e.target)) closeDrawer();
     });
-
-    document.getElementById('backBtn').addEventListener('click', showHome);
 
     fetch('./games.json?t=' + Date.now())
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
