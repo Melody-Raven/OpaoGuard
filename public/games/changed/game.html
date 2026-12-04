@@ -249,9 +249,15 @@
             try { cache.put(key, res.clone()); } catch (e) {}
             if (res.body && res.body.tee) {
               var parts = res.body.tee();
+              var n = 0;
               (function consume(reader) {
                 reader.read().then(function (chunk) {
-                  if (chunk.done) return;
+                  if (chunk.done) {
+                    // 完整性校验：字节数不符 = 流被提前断开，作废缓存条目
+                    if (n !== SIZES[matched]) cache.delete(key).catch(function () {});
+                    return;
+                  }
+                  n += chunk.value.byteLength;
                   addBytes(chunk.value.byteLength);
                   consume(reader);
                 }).catch(function () {});

@@ -348,10 +348,16 @@
     for (var i = 0; i < FILES.length; i++) {
       var key = new URL(FILES[i].path, location.href).pathname;
       var res = await cache.match(key).catch(function () { return null; });
-      if (res) { have++; bytes += Number(res.headers.get('Content-Length') || 0) || FILES[i].size; }
+      if (res) {
+        // 校验实际字节数，截断的半截文件视为不存在并清掉
+        var ab = await res.arrayBuffer().catch(function () { return null; });
+        if (ab && ab.byteLength === f_size(i)) { have++; bytes += ab.byteLength; }
+        else { cache.delete(key).catch(function () {}); }
+      }
     }
     return { have: have, bytes: bytes };
   }
+  function f_size(i) { return FILES[i].size; }
 
   var cacheBytes = 0;
   async function refreshCacheSize() {
@@ -390,11 +396,11 @@
       }
       if (!res.ok) { errMsg = 'HTTP ' + res.status; state = 'error'; render(); toast('下载失败：HTTP ' + res.status, true); return; }
       try {
+        var got = 0;
         if (res.body && res.body.tee) {
           var parts = res.body.tee();
           var put = cache ? cache.put(key, new Response(parts[1], { status: 200, headers: res.headers })).catch(function () {}) : Promise.resolve();
           var reader = parts[0].getReader();
-          var got = 0;
           while (true) {
             var chunk = await reader.read();
             if (chunk.done) break;
@@ -406,7 +412,14 @@
         } else {
           var buf = await res.arrayBuffer();
           if (cache) await cache.put(key, new Response(buf, { status: 200, headers: res.headers })).catch(function () {});
-          done += buf.byteLength;
+          got = buf.byteLength;
+          done += got;
+        }
+        // 完整性校验：字节数不符 = 流被提前断开，作废重下
+        if (got !== f.size) {
+          if (cache) cache.delete(key).catch(function () {});
+          errMsg = '下载不完整（' + mb(got) + ' / ' + mb(f.size) + '），请重试';
+          state = 'error'; render(); toast(errMsg, true); return;
         }
       } catch (e) {
         if (e && e.name === 'AbortError') { state = 'idle'; render(); return; }
@@ -436,6 +449,7 @@
     var ok = await confirmDlg('重新下载', '清除本地缓存后重新下载约 ' + mb(TOTAL) + '，确定吗？');
     if (!ok) return;
     if (window.caches) await caches.delete(CACHE).catch(function () {});
+    try { indexedDB.deleteDatabase('nostalgist cache for mkxp-z'); } catch (e) {}
     cacheBytes = 0;
     cacheSizeEl.textContent = '0 MB';
     await refreshCacheSize();
@@ -446,6 +460,7 @@
     var ok = await confirmDlg('清除缓存', '清除后需要重新下载才能开始游戏，确定吗？');
     if (!ok) return;
     if (window.caches) await caches.delete(CACHE).catch(function () {});
+    try { indexedDB.deleteDatabase('nostalgist cache for mkxp-z'); } catch (e) {}
     cacheBytes = 0;
     cacheSizeEl.textContent = '0 MB';
     state = 'idle';
