@@ -13,7 +13,7 @@ self.addEventListener('fetch', function (event) {
   if (request.mode !== 'navigate') return;
   if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return;
   event.respondWith(
-    fetch(request).then(function (response) {
+    fetch(request, { cache: 'reload' }).then(function (response) {
       if (response.status === 0) return response;
       var headers = new Headers(response.headers);
       headers.set('Cross-Origin-Embedder-Policy', 'credentialless');
