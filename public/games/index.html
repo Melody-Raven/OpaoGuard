@@ -42,23 +42,47 @@
   }
   .snav:hover { background: rgba(255,255,255,.08); }
   .snav.on { background: rgba(171,199,255,.08); color: var(--primary); }
-  .snav img { width: 32px; height: 32px; object-fit: cover; border-radius: 2px; flex-shrink: 0; }
+  .snav img { width: 64px; height: 36px; object-fit: cover; border-radius: 2px; flex-shrink: 0; }
   .snav .tt { flex: 1; min-width: 0; }
   .snav .tt b { display: block; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .snav .tt small { display: block; font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .snav.on .tt small { color: rgba(171,199,255,.7); }
 
-  /* 主区：卡片墙 */
+  /* 主区：主页（cubk 同款结构） */
   .main { flex: 1; min-width: 0; position: relative; overflow: hidden; }
   .homeInner { position: absolute; inset: 0; overflow-y: auto; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; padding: 16px; max-width: 900px; margin: 0 auto; }
-  .card { background: var(--paper); border-radius: 4px; overflow: hidden; cursor: pointer; border: 0; padding: 0; text-align: left; font-family: inherit; color: inherit;
+  .homePage { max-width: 880px; margin: 0 auto; padding: 32px 24px 48px; }
+  .welcome { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .welcome img { width: 40px; height: 40px; }
+  .welcome h2 { font-size: 2.125rem; font-weight: 400; line-height: 1.17; letter-spacing: .0074em; }
+  .intro { display: flex; gap: 24px; align-items: center; margin-bottom: 40px; }
+  .intro .txt { flex: 1; min-width: 0; }
+  .intro p { font-size: 14px; line-height: 1.5; color: var(--text2); margin: 0 0 10px; }
+  .intro > img { width: 200px; flex-shrink: 0; display: block; }
+  .secTitle { font-size: 20px; font-weight: 400; line-height: 1.6; margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 40px; }
+  .bcard { background: var(--paper); border: 0; padding: 0; cursor: pointer; text-align: left; font-family: inherit; color: inherit; border-radius: 4px; overflow: hidden;
     box-shadow: 0 2px 1px -1px rgba(0,0,0,.2),0 1px 1px 0 rgba(0,0,0,.14),0 1px 3px 0 rgba(0,0,0,.12); transition: box-shadow .25s, transform .25s; }
-  .card:hover { box-shadow: 0 5px 5px -3px rgba(0,0,0,.2),0 8px 10px 1px rgba(0,0,0,.14),0 3px 14px 2px rgba(0,0,0,.12); transform: translateY(-2px); }
-  .card .media { aspect-ratio: 3 / 4; width: 100%; object-fit: cover; display: block; background: #212121; }
-  .card .body { padding: 12px 16px 14px; }
-  .card .body b { display: block; font-size: 16px; font-weight: 400; line-height: 1.5; }
-  .card .body small { display: block; font-size: 14px; line-height: 1.43; color: var(--text2); margin-top: 3px; }
+  .bcard:hover { box-shadow: 0 5px 5px -3px rgba(0,0,0,.2),0 8px 10px 1px rgba(0,0,0,.14),0 3px 14px 2px rgba(0,0,0,.12); transform: translateY(-2px); }
+  .bcard .media { width: 100%; aspect-ratio: 460 / 215; object-fit: cover; display: block; background: #212121; }
+  .bcard .body { padding: 12px 16px; }
+  .bcard .body b { font-weight: 400; font-size: 16px; line-height: 1.5; }
+  .bcard .body small { display: block; font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .accs { display: flex; flex-direction: column; gap: 16px; }
+  .acc { background: var(--paper); border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.2); overflow: hidden; }
+  .acc summary { list-style: none; display: flex; align-items: center; padding: 13px 16px; font-size: 15px; font-weight: 500; cursor: pointer; }
+  .acc summary::-webkit-details-marker { display: none; }
+  .acc summary svg { margin-left: auto; transition: transform .2s; opacity: .7; }
+  .acc[open] summary svg { transform: rotate(180deg); }
+  .acc .accBody { padding: 0 16px 16px; font-size: 14px; line-height: 1.5; color: var(--text2); }
+  @media (max-width: 640px) {
+    .homePage { padding: 24px 20px 40px; }
+    .welcome img { width: 32px; height: 32px; }
+    .welcome h2 { font-size: 1.5rem; }
+    .intro { flex-direction: column; align-items: flex-start; }
+    .intro > img { width: 160px; }
+    .grid { grid-template-columns: 1fr; }
+  }
   .loadErr { padding: 24px; font-size: 14px; color: var(--text2); }
 
   /* 游戏视图 */
@@ -125,7 +149,35 @@
     <aside class="sidebar" id="sidebar"></aside>
     <main class="main" id="mainArea">
       <div class="homeInner">
-        <div class="grid" id="grid"></div>
+        <div class="homePage">
+          <div class="welcome">
+            <img src="/logo.png" alt="">
+            <h2>欢迎来到 Opao Games Portal</h2>
+          </div>
+          <div class="intro">
+            <div class="txt">
+              <p>本站部署了一些在线游戏，您可以完全在线游玩，不需要在设备上下载任何程序，游戏运行在前端实现的虚拟机中。</p>
+              <p>游戏资源存储在 Cloudflare R2 并通过 CDN 分发，首次进入游戏需要下载资源包，之后将使用本地缓存加载。</p>
+            </div>
+            <img src="/logo.png" alt="">
+          </div>
+          <h3 class="secTitle">游戏</h3>
+          <div class="grid" id="grid"></div>
+          <div class="accs">
+            <details class="acc">
+              <summary>内容提示
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+              </summary>
+              <div class="accBody">本站提供的部分游戏含有不适合未成年人及心理不健康用户的内容，请确认您有足够的接受能力。本站不对由此产生的任何后果负责。</div>
+            </details>
+            <details class="acc">
+              <summary>存档说明
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+              </summary>
+              <div class="accBody">存档保存在您当前使用的浏览器中，清除浏览器数据会同时清除存档，请注意备份。</div>
+            </details>
+          </div>
+        </div>
       </div>
       <div class="gameView" id="gameView">
         <button class="backBtn" id="backBtn" aria-label="返回">
@@ -158,7 +210,7 @@
     }
 
     function cardHtml(g) {
-      return '<button class="card" data-game="' + g.id + '">' +
+      return '<button class="bcard" data-game="' + g.id + '">' +
         '<img class="media" src="' + g.cover + '" alt="' + g.title + '">' +
         '<div class="body"><b>' + g.title + '</b><small>' + (g.desc || '') + '</small></div></button>';
     }

@@ -5,6 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Changed</title>
 <link rel="stylesheet" crossorigin href="./assets/index-lP0ZUypO.css">
+<script>
+  // 独立打开（未经门户）时自行接上隔离 SW（/games/changed/ 作用域）；门户内已隔离则不动
+  (function () {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    if (window.crossOriginIsolated) {
+      try { sessionStorage.removeItem('nostalgist iso reloads @ ' + location.href); } catch (e) {}
+      return;
+    }
+    var KEY = 'opao.changed.gameIso';
+    function reloadOnce() {
+      var n = 0;
+      try { n = Number(sessionStorage.getItem(KEY) || 0); } catch (e) {}
+      if (n >= 3) return;
+      try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
+      location.reload();
+    }
+    if (navigator.serviceWorker.controller) { reloadOnce(); return; }
+    navigator.serviceWorker.register('/games/coi-portal-sw.js', { scope: './' }).then(function () {
+      navigator.serviceWorker.ready.then(reloadOnce);
+    }).catch(function () {});
+  })();
+</script>
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; background: #000; font-family: Roboto, sans-serif; color: #fff; }
   #spinner-target { position: fixed !important; inset: 0 !important; z-index: 2; pointer-events: none !important; }

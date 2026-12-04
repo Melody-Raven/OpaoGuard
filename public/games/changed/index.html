@@ -426,6 +426,8 @@
     try { if (window.parent !== window) window.parent.postMessage({ type: 'opao-launch' }, '*'); } catch (e) {}
     // 自身跳转到 game.html：门户 iframe 内 = 留在 opao.today/games/#play；
     // 独立打开时 = 顶级游戏页（同样有 SW 隔离）
+    // 预置游戏页的"只刷新一次"标记，避免进游戏时多刷一屏
+    try { sessionStorage.setItem('nostalgist status for mkxp-z @ ' + new URL('game.html', location.href).href, 'ready'); } catch (e) {}
     location.href = GAME_URL;
   }
 
