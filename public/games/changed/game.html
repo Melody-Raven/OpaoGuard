@@ -142,8 +142,17 @@
   (function () {
     if (!window.fetch || !window.caches) return;
     var CACHE = 'opao-changed-v1';
-    // 页面/js/css 在 GitHub；只有大资源在 R2
-    var R2_ORIGIN = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev';
+    // 页面/js/css 在 GitHub；大资源走 CDN（testr2china），CORS 不可用时自动回落 r2.dev
+    var R2_ORIGIN = 'https://testr2china.neoorigin.cn';
+    var R2_PREFIX = R2_ORIGIN + '/Games/changed';
+    var R2_FALLBACK_PREFIX = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/changed';
+    function fetchRes(href, init) {
+      return orig(href, init).catch(function (err) {
+        if (err && err.name === 'AbortError') throw err;
+        if (href.indexOf(R2_FALLBACK_PREFIX) === 0) throw err;
+        return orig(href.replace(R2_PREFIX, R2_FALLBACK_PREFIX), init);
+      });
+    }
     var SIZES = {
       '/mkxp-z_libretro.wasm': 42540998,
       '/mkxp-z_libretro.js': 258192,
@@ -195,19 +204,19 @@
       if (!matched) return orig(input, init);
       var method = (init && init.method) || (input && input.method) || 'GET';
       if (method !== 'GET') return orig(input, init);
-      // 大资源统一指向 R2；引擎 js 留在本页目录
+      // 大资源统一指向 CDN；引擎 js 留在本页目录
       var targetUrl = matched === '/mkxp-z_libretro.js'
         ? url
-        : new URL(R2_ORIGIN + '/Games/changed' + matched);
+        : new URL(R2_PREFIX + matched);
       var key = targetUrl.pathname;
       return caches.open(CACHE).catch(function () { return null; }).then(function (cache) {
-        if (!cache) return orig(targetUrl.href, init);
+        if (!cache) return fetchRes(targetUrl.href, init);
         return cache.match(key).then(function (hit) {
           if (hit) {
             addBytes(SIZES[matched]);
             return hit;
           }
-          return orig(targetUrl.href, init).then(function (res) {
+          return fetchRes(targetUrl.href, init).then(function (res) {
             if (!res || !res.ok) return res;
             try { cache.put(key, res.clone()); } catch (e) {}
             if (res.body && res.body.tee) {

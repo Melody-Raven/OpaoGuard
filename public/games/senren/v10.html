@@ -13,15 +13,20 @@
 /* 页面与 js/css 由 GitHub 托管；游戏资源在 R2。
    这里把同源的 r2/ 请求重定向到 R2 公共域（带 CORS），其余请求原样放行。 */
 (function(){
-  var CDN = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/senren/';
+  var CDN = 'https://testr2china.neoorigin.cn/Games/senren/';
+  var CDN_FALLBACK = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/senren/';
   var orig = window.fetch.bind(window);
   window.fetch = function(input, init){
     var u;
     try { u = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href); }
     catch(e){ return orig(input, init); }
     var m = u.pathname.match(/^\/games\/senren\/(r2\/.*)$/i);
-    if(m){ return orig(CDN + m[1] + u.search, init); }
-    return orig(input, init);
+    if(!m){ return orig(input, init); }
+    var rel = m[1] + u.search;
+    return orig(CDN + rel, init).catch(function(err){
+      if(err && err.name === 'AbortError') throw err;
+      return orig(CDN_FALLBACK + rel, init);
+    });
   };
 })();
 </script>

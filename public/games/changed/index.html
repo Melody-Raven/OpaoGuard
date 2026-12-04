@@ -234,8 +234,16 @@
 <script>
 (function () {
   var CACHE = 'opao-changed-v1';
-  // 页面与 js/css 在 GitHub；只有大资源在 R2
-  var R2 = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/changed';
+  // 页面与 js/css 在 GitHub；大资源走 CDN（testr2china），CORS 不可用时自动回落 r2.dev
+  var R2 = 'https://testr2china.neoorigin.cn/Games/changed';
+  var R2_FALLBACK = 'https://pub-2edf81363284488badebfceaa7aa38f2.r2.dev/Games/changed';
+  function fetchRes(path, init) {
+    return fetch(path, init).catch(function (err) {
+      if (err && err.name === 'AbortError') throw err;
+      if (String(path).indexOf(R2_FALLBACK) === 0) throw err;
+      return fetch(String(path).replace(R2, R2_FALLBACK), init);
+    });
+  }
   var FILES = [
     { path: './mkxp-z_libretro.js', size: 258192 },
     { path: R2 + '/mkxp-z_libretro.wasm', size: 42540998 },
@@ -375,7 +383,7 @@
         if (exist) continue;
       }
       var res;
-      try { res = await fetch(f.path, { cache: 'reload', signal: abortCtl.signal }); }
+      try { res = await fetchRes(f.path, { cache: 'reload', signal: abortCtl.signal }); }
       catch (e) {
         if (e && e.name === 'AbortError') { state = 'idle'; render(); return; }
         errMsg = '网络错误'; state = 'error'; render(); toast('下载失败：网络错误', true); return;
