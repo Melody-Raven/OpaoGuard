@@ -3,6 +3,8 @@
   'use strict';
 
   const SENREN = 'https://testr2china.neoorigin.cn/Games/senren/v10.html';
+  const CHANGED = 'https://testr2china.neoorigin.cn/Games/changed/index.html';
+  const CHANGED_GAME = 'https://testr2china.neoorigin.cn/Games/changed/game.html';
 
   let toastTimer = null;
   function toast(msg) {
@@ -35,10 +37,11 @@
     const frame = document.getElementById('gameFrame');
     if (!main || !frame) return;
 
-    function showGame() {
-      if (frame.getAttribute('src') !== SENREN) frame.src = SENREN;
+    function showGame(id) {
+      const url = id === 'changed' ? CHANGED : SENREN;
+      if (frame.getAttribute('src') !== url) frame.src = url;
       main.classList.add('gameMode');
-      history.replaceState(null, '', '#senren');
+      history.replaceState(null, '', id === 'changed' ? '#changed' : '#senren');
     }
 
     function showHome() {
@@ -51,21 +54,24 @@
 
     function route() {
       const h = location.hash.replace(/^#/, '');
-      if (h === 'senren' || h === 'play') showGame();
-      else if (h === 'changed') location.replace('https://testr2china.neoorigin.cn/Games/changed/index.html');
+      if (h === 'senren' || h === 'play') showGame('senren');
+      else if (h === 'changed') showGame('changed');
       else showHome();
     }
 
     document.addEventListener('click', (e) => {
       const g = e.target.closest('[data-game]');
-      if (g && g.dataset.game === 'senren') { e.preventDefault(); showGame(); return; }
+      if (g && g.dataset.game === 'senren') { e.preventDefault(); showGame('senren'); return; }
       const home = e.target.closest('[data-home]');
       if (home) { e.preventDefault(); showHome(); }
     });
 
+    const CDN_ORIGIN = new URL(SENREN).origin;
     window.addEventListener('message', (e) => {
-      if (e.origin !== new URL(SENREN).origin) return;
-      if (e.data && e.data.type === 'opao-play') showGame();
+      if (e.origin !== CDN_ORIGIN) return;
+      if (!e.data || typeof e.data.type !== 'string') return;
+      if (e.data.type === 'opao-play') showGame('senren');
+      if (e.data.type === 'opao-launch') location.href = CHANGED_GAME;
     });
 
     window.addEventListener('hashchange', route);

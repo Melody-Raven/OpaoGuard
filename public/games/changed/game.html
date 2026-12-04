@@ -5,6 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Changed</title>
 <link rel="stylesheet" crossorigin href="./assets/index-lP0ZUypO.css">
+<script>
+  // 独立打开时自举跨源隔离 SW（页面层级与旧 /games/changed/ 一致）
+  (function () {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    if (navigator.serviceWorker.controller) return;
+    var KEY = 'opao.changed.gameReload';
+    function reloadOnce() {
+      var n = 0;
+      try { n = Number(sessionStorage.getItem(KEY) || 0); } catch (e) {}
+      if (n >= 3) return;
+      try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
+      location.reload();
+    }
+    navigator.serviceWorker.register('./coi-sw-v2.js', { scope: './' }).then(function () {
+      navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
+      navigator.serviceWorker.ready.then(function () {
+        setTimeout(function () {
+          if (!navigator.serviceWorker.controller) reloadOnce();
+        }, 800);
+      });
+    }).catch(function () {});
+  })();
+</script>
 <style>
   html, body { height: 100%; margin: 0; overflow: hidden; background: #000; font-family: Roboto, sans-serif; color: #fff; }
   #spinner-target { position: fixed !important; inset: 0 !important; z-index: 2; pointer-events: none !important; }
@@ -43,6 +66,24 @@
   #gamepad-target > * { pointer-events: auto !important; }
   canvas { outline: none !important; }
   body.nopad #gamepad-target { display: none !important; }
+
+  /* 隐藏引擎自带的 spinner / 圆形进度，改用千恋同款 logo+进度条 */
+  #progressbar-target { display: none !important; }
+  #spinner-target > *:not(#progressbar-target):not(#user-activation-prompt) { display: none !important; }
+
+  /* 千恋万花同款加载画面：logo + 线性进度条 */
+  #opao-loading {
+    position: fixed; inset: 0; z-index: 10;
+    background: #000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 20px;
+    transition: opacity .3s;
+  }
+  #opao-loading.hide { opacity: 0; pointer-events: none; }
+  #opao-loading img { width: 88px; height: 88px; object-fit: contain; }
+  #opao-loading .bar { width: min(320px, 70vw); height: 4px; border-radius: 2px; overflow: hidden; background: rgba(171,199,255,.25); }
+  #opao-loading .bar i { display: block; height: 100%; width: 0; background: #ABC7FF; transition: width .2s linear; }
+  #opao-loading p { font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.85); margin: 0; }
 </style>
 </head>
 <body>
@@ -52,6 +93,11 @@
 </div>
 <canvas id="nostalgist-canvas" width="1000" height="852"></canvas>
 <div id="gamepad-target"></div>
+<div id="opao-loading">
+  <img src="./assets/logo.png" alt="">
+  <div class="bar"><i id="opaoLoadFill"></i></div>
+  <p id="opaoLoadText">正在准备...</p>
+</div>
 
 <script>
   (function () {
@@ -120,16 +166,43 @@
   (function () {
     if (!window.fetch || !window.caches) return;
     var CACHE = 'opao-changed-v1';
-    var SUFFIX = ['/mkxp-z_libretro.wasm', '/mkxp-z_libretro.js', '/changed.mkxpz'];
+    var SIZES = {
+      '/mkxp-z_libretro.wasm': 42540998,
+      '/mkxp-z_libretro.js': 258192,
+      '/changed_v2.mkxpz': 40740648
+    };
+    var SUFFIX = Object.keys(SIZES);
+    var TOTAL = 0;
+    SUFFIX.forEach(function (k) { TOTAL += SIZES[k]; });
+    var prog = { got: 0, finished: false };
+    var fill = document.getElementById('opaoLoadFill');
+    var text = document.getElementById('opaoLoadText');
+    function paint() {
+      var pct = Math.min(100, Math.round(prog.got / TOTAL * 100));
+      if (fill) fill.style.width = pct + '%';
+      if (text) text.textContent = pct >= 100 ? '启动引擎...' : ('正在下载游戏数据 ' + pct + '%　' + (prog.got / 1048576).toFixed(1) + ' MB / ' + (TOTAL / 1048576).toFixed(1) + ' MB');
+      if (pct >= 100 && !prog.finished) {
+        prog.finished = true;
+        setTimeout(function () { hideLoading(); }, 3000);
+      }
+    }
+    function hideLoading() {
+      var el = document.getElementById('opao-loading');
+      if (!el || el.classList.contains('hide')) return;
+      el.classList.add('hide');
+      setTimeout(function () { el.remove(); }, 400);
+    }
+    window.__opaoHideLoading = hideLoading;
+    paint();
     var orig = window.fetch.bind(window);
     window.fetch = function (input, init) {
       var url;
       try { url = new URL(typeof input === 'string' ? input : (input && input.url) || '', location.href); }
       catch (e) { return orig(input, init); }
       if (url.origin !== location.origin) return orig(input, init);
-      var matched = false;
+      var matched = null;
       for (var i = 0; i < SUFFIX.length; i++) {
-        if (url.pathname.slice(-SUFFIX[i].length) === SUFFIX[i]) { matched = true; break; }
+        if (url.pathname.slice(-SUFFIX[i].length) === SUFFIX[i]) { matched = SUFFIX[i]; break; }
       }
       if (!matched) return orig(input, init);
       var method = (init && init.method) || (input && input.method) || 'GET';
@@ -137,9 +210,28 @@
       return caches.open(CACHE).catch(function () { return null; }).then(function (cache) {
         if (!cache) return orig(input, init);
         return cache.match(url.pathname).then(function (hit) {
-          if (hit) return hit;
+          if (hit) {
+            prog.got += SIZES[matched];
+            paint();
+            return hit;
+          }
           return orig(input, init).then(function (res) {
-            if (res && res.ok) { try { cache.put(url.pathname, res.clone()); } catch (e) {} }
+            if (!res || !res.ok) return res;
+            try { cache.put(url.pathname, res.clone()); } catch (e) {}
+            if (res.body && res.body.tee) {
+              var parts = res.body.tee();
+              (function consume(reader) {
+                reader.read().then(function (chunk) {
+                  if (chunk.done) return;
+                  prog.got += chunk.value.byteLength;
+                  paint();
+                  consume(reader);
+                }).catch(function () {});
+              })(parts[0].getReader());
+              return new Response(parts[1], { status: res.status, headers: res.headers });
+            }
+            prog.got += SIZES[matched];
+            paint();
             return res;
           });
         });
@@ -153,6 +245,7 @@
     function sync() {
       var d = p.style.display;
       p.classList.toggle('show', d !== '' && d !== 'none');
+      if (d !== '' && d !== 'none' && window.__opaoHideLoading) window.__opaoHideLoading();
     }
     new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] });
     sync();
