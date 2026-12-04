@@ -93,6 +93,7 @@
 <div id="gamepad-target"></div>
 <div class="loading-splash" id="opaoSplash">
   <img class="loading-splash-logo" src="./assets/logo.png" alt="">
+  <div class="loading-splash-percent" id="opaoSplashPct">0%</div>
   <div class="loading-splash-bar"><div class="loading-splash-fill" id="opaoSplashFill" style="width:0%"></div></div>
   <div class="loading-splash-error" id="opaoSplashError" style="display:none"></div>
 </div>
@@ -171,7 +172,10 @@
     function fetchRes(href, init) {
       return orig(href, init).catch(function (err) {
         if (err && err.name === 'AbortError') throw err;
-        if (href.indexOf(R2_FALLBACK_PREFIX) === 0) throw err;
+        if (href.indexOf(R2_FALLBACK_PREFIX) === 0) {
+          if (window.__opaoSplash) window.__opaoSplash.error('资源下载失败：CDN 与备用线路均无法访问，请检查网络后刷新重试。');
+          throw err;
+        }
         return orig(href.replace(R2_PREFIX, R2_FALLBACK_PREFIX), init);
       });
     }
@@ -188,6 +192,7 @@
     var r = 0, target = 0, done = false, finished = false;
     var splash = document.getElementById('opaoSplash');
     var fill = document.getElementById('opaoSplashFill');
+    var pct = document.getElementById('opaoSplashPct');
     var errEl = document.getElementById('opaoSplashError');
     var onFinished = function () { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); splash = null; };
     var m = performance.now(), u = 0;
@@ -198,6 +203,7 @@
       r = r + (y - r) * Math.min(1, g * 6);
       if (Math.abs(y - r) < 5e-4) r = y;
       if (fill) fill.style.width = (r * 100).toFixed(2) + '%';
+      if (pct) pct.textContent = Math.round(r * 100) + '%';
       if (done && r >= .999 && !finished) { finished = true; onFinished(); return; }
       u = requestAnimationFrame(h);
     }
@@ -271,6 +277,28 @@
     }
     new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] });
     sync();
+  })();
+
+  // 引擎启动失败时在加载页直接给出错误信息，避免黑屏/0% 卡死无提示
+  (function () {
+    function show(msg) {
+      var el = document.getElementById('opaoSplashError');
+      if (el && document.getElementById('opaoSplash')) {
+        el.textContent = msg;
+        el.style.display = '';
+      }
+    }
+    window.addEventListener('error', function (e) {
+      if (!document.getElementById('opaoSplash')) return;
+      var m = e && (e.message || (e.error && e.error.message));
+      if (m) show('加载出错：' + m);
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      if (!document.getElementById('opaoSplash')) return;
+      var r = e && e.reason;
+      var m = r && (r.message || String(r));
+      if (m) show('加载失败：' + m);
+    });
   })();
 </script>
 
