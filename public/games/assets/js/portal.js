@@ -52,7 +52,7 @@
     function route() {
       const h = location.hash.replace(/^#/, '');
       if (h === 'senren' || h === 'play') showGame();
-      else if (h === 'changed') location.replace('/games/changed/');
+      else if (h === 'changed') location.replace('https://testr2china.neoorigin.cn/Games/changed/index.html');
       else showHome();
     }
 

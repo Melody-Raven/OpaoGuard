@@ -31,9 +31,7 @@
     } else {
       sessionStorage.removeItem('opao.coi.migrate');
     }
-    // 预先安装 Changed 专用隔离 SW，进入游戏时不用再刷新
-    navigator.serviceWorker.register('/games/changed/coi-sw-v2.js', { scope: '/games/changed/' })
-      .catch(function () {});
+    // Changed 已迁移到独立 CDN 页面（testr2china.neoorigin.cn/Games/changed/），隔离由它自己的 SW 负责
   })();
 </script>
 </head>
@@ -71,7 +69,7 @@
         </a>
       </li>
       <li>
-        <a class="gitem" id="navChanged" href="/games/changed/">
+        <a class="gitem" id="navChanged" href="https://testr2china.neoorigin.cn/Games/changed/index.html">
           <span class="ico"><img src="assets/img/changed-thumb.jpg" alt="Changed"></span>
           <span class="txt"><span class="nm">Changed</span><span class="sub">完整版 · RPG Maker VX</span></span>
         </a>
@@ -143,7 +141,7 @@
                 <div class="msub">SENREN BANKA · Kirikiri Web / 首次下载 2.36GB</div>
               </div>
             </a>
-            <a class="mcard" href="/games/changed/" data-card="changed">
+            <a class="mcard" href="https://testr2china.neoorigin.cn/Games/changed/index.html" data-card="changed">
               <span class="badge">NEW · 移植</span>
               <img class="mcover" src="assets/img/changed-cover.jpg" alt="Changed">
               <div class="mbody">
