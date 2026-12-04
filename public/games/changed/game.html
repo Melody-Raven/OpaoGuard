@@ -67,23 +67,22 @@
   canvas { outline: none !important; }
   body.nopad #gamepad-target { display: none !important; }
 
-  /* 隐藏引擎自带的 spinner / 圆形进度，改用千恋同款 logo+进度条 */
+  /* 隐藏引擎自带的 spinner / 圆形进度 */
   #progressbar-target { display: none !important; }
   #spinner-target > *:not(#progressbar-target):not(#user-activation-prompt) { display: none !important; }
 
-  /* 千恋万花同款加载画面：logo + 线性进度条 */
-  #opao-loading {
-    position: fixed; inset: 0; z-index: 10;
-    background: #000;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 20px;
-    transition: opacity .3s;
-  }
-  #opao-loading.hide { opacity: 0; pointer-events: none; }
-  #opao-loading img { width: 88px; height: 88px; object-fit: contain; }
-  #opao-loading .bar { width: min(320px, 70vw); height: 4px; border-radius: 2px; overflow: hidden; background: rgba(171,199,255,.25); }
-  #opao-loading .bar i { display: block; height: 100%; width: 0; background: #ABC7FF; transition: width .2s linear; }
-  #opao-loading p { font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.85); margin: 0; }
+  /* 千恋万花 loading-splash（App 产物原文移植） */
+  .loading-splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6vh;background:#fff;color:#000}
+
+  .loading-splash-logo{width:min(28vw,24vh);height:min(28vw,24vh);display:block}
+
+  .loading-splash-percent{font-family:Segoe UI,Helvetica Neue,Arial,sans-serif;font-size:min(5vw,6vh);font-weight:700;line-height:1;margin-top:-4vh;font-variant-numeric:tabular-nums}
+
+  .loading-splash-bar{width:min(60vw,960px);height:max(18px,2.4vh);border:max(2px,.3vh) solid #000000;padding:max(2px,.3vh);box-sizing:border-box}
+
+  .loading-splash-fill{height:100%;background:#000}
+
+  .loading-splash-error{font-size:16px;max-width:80vw;text-align:center}
 </style>
 </head>
 <body>
@@ -93,10 +92,10 @@
 </div>
 <canvas id="nostalgist-canvas" width="1000" height="852"></canvas>
 <div id="gamepad-target"></div>
-<div id="opao-loading">
-  <img src="./assets/logo.png" alt="">
-  <div class="bar"><i id="opaoLoadFill"></i></div>
-  <p id="opaoLoadText">正在准备...</p>
+<div class="loading-splash" id="opaoSplash">
+  <img class="loading-splash-logo" src="./assets/logo-senren.png" alt="">
+  <div class="loading-splash-bar"><div class="loading-splash-fill" id="opaoSplashFill" style="width:0%"></div></div>
+  <div class="loading-splash-error" id="opaoSplashError" style="display:none"></div>
 </div>
 
 <script>
@@ -174,26 +173,36 @@
     var SUFFIX = Object.keys(SIZES);
     var TOTAL = 0;
     SUFFIX.forEach(function (k) { TOTAL += SIZES[k]; });
-    var prog = { got: 0, finished: false };
-    var fill = document.getElementById('opaoLoadFill');
-    var text = document.getElementById('opaoLoadText');
-    function paint() {
-      var pct = Math.min(100, Math.round(prog.got / TOTAL * 100));
-      if (fill) fill.style.width = pct + '%';
-      if (text) text.textContent = pct >= 100 ? '启动引擎...' : ('正在下载游戏数据 ' + pct + '%　' + (prog.got / 1048576).toFixed(1) + ' MB / ' + (TOTAL / 1048576).toFixed(1) + ' MB');
-      if (pct >= 100 && !prog.finished) {
-        prog.finished = true;
-        setTimeout(function () { hideLoading(); }, 3000);
-      }
+    // loading-splash 组件（千恋 kb 原文移植：rAF 缓动，done 且收敛后卸载）
+  (function () {
+    var r = 0, target = 0, done = false, finished = false;
+    var splash = document.getElementById('opaoSplash');
+    var fill = document.getElementById('opaoSplashFill');
+    var errEl = document.getElementById('opaoSplashError');
+    var onFinished = function () { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); splash = null; };
+    var m = performance.now(), u = 0;
+    function h(f) {
+      var g = Math.min(.1, (f - m) / 1e3);
+      m = f;
+      var y = target;
+      r = r + (y - r) * Math.min(1, g * 6);
+      if (Math.abs(y - r) < 5e-4) r = y;
+      if (fill) fill.style.width = (r * 100).toFixed(2) + '%';
+      if (done && r >= .999 && !finished) { finished = true; onFinished(); return; }
+      u = requestAnimationFrame(h);
     }
-    function hideLoading() {
-      var el = document.getElementById('opao-loading');
-      if (!el || el.classList.contains('hide')) return;
-      el.classList.add('hide');
-      setTimeout(function () { el.remove(); }, 400);
+    u = requestAnimationFrame(h);
+    window.__opaoSplash = {
+      set progress(v) { target = Math.max(0, Math.min(1, Number(v) || 0)); },
+      set done(v) { done = !!v; },
+      error: function (msg) { if (errEl) { errEl.textContent = msg; errEl.style.display = ''; } }
+    };
+  })();
+    var got = 0;
+    function addBytes(n) {
+      got += n;
+      if (window.__opaoSplash) window.__opaoSplash.progress = got / TOTAL;
     }
-    window.__opaoHideLoading = hideLoading;
-    paint();
     var orig = window.fetch.bind(window);
     window.fetch = function (input, init) {
       var url;
@@ -211,8 +220,7 @@
         if (!cache) return orig(input, init);
         return cache.match(url.pathname).then(function (hit) {
           if (hit) {
-            prog.got += SIZES[matched];
-            paint();
+            addBytes(SIZES[matched]);
             return hit;
           }
           return orig(input, init).then(function (res) {
@@ -223,15 +231,13 @@
               (function consume(reader) {
                 reader.read().then(function (chunk) {
                   if (chunk.done) return;
-                  prog.got += chunk.value.byteLength;
-                  paint();
+                  addBytes(chunk.value.byteLength);
                   consume(reader);
                 }).catch(function () {});
               })(parts[0].getReader());
               return new Response(parts[1], { status: res.status, headers: res.headers });
             }
-            prog.got += SIZES[matched];
-            paint();
+            addBytes(SIZES[matched]);
             return res;
           });
         });
@@ -245,7 +251,8 @@
     function sync() {
       var d = p.style.display;
       p.classList.toggle('show', d !== '' && d !== 'none');
-      if (d !== '' && d !== 'none' && window.__opaoHideLoading) window.__opaoHideLoading();
+      // 引擎准备就绪（激活提示出现）→ splash 收敛后卸载（kb 的 done 信号）
+      if (d !== '' && d !== 'none' && window.__opaoSplash) window.__opaoSplash.done = true;
     }
     new MutationObserver(sync).observe(p, { attributes: true, attributeFilter: ['style'] });
     sync();

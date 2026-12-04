@@ -8,30 +8,39 @@
 <link rel="icon" type="image/png" href="/logo.png">
 <link rel="stylesheet" href="assets/css/portal.css?v=17">
 <script>
-  // 全站不再开启跨源隔离（否则千恋的 2.36GB 缓存/存档会失效）。
-  // Changed 是独立页面（/games/changed/），由它自己的 Service Worker 开启隔离。
+  // 门户开启跨源隔离：/games/ 作用域的 SW 给文档注入 COOP/COEP(credentialless)。
+  // 目的：让内嵌的 Changed iframe（CDN 侧自带 COEP）继承隔离，使 mkxp-z 引擎
+  // 得以在门户 iframe 内运行（#play）；千恋 iframe 在 credentialless 下照常加载，
+  // 其缓存按（顶层站点, iframe 源）分区，隔离不改变分区键，不影响千恋存档。
   (function () {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-    var origin = location.origin;
+    sessionStorage.removeItem('opao.coi.migrate');
+    var KEY = 'opao.portal.isoReload';
+    function reloadOnce() {
+      var n = 0;
+      try { n = Number(sessionStorage.getItem(KEY) || 0); } catch (e) {}
+      if (n >= 2) return;
+      try { sessionStorage.setItem(KEY, String(n + 1)); } catch (e) {}
+      location.reload();
+    }
+    // 清理更早的历史遗留 SW（旧版全站隔离 / Changed 专用注册）
     navigator.serviceWorker.getRegistrations().then(function (list) {
       list.forEach(function (r) {
-        if (r.scope === origin + '/games/' || r.scope === origin + '/games/coi/') {
+        if (r.scope === location.origin + '/games/coi/' || r.scope === location.origin + '/games/changed/') {
           r.unregister().catch(function () {});
         }
       });
     }).catch(function () {});
-    // 旧版全站隔离 SW 还在控制当前页面时，刷新一次回到普通模式
-    if (self.crossOriginIsolated) {
-      var n = Number(sessionStorage.getItem('opao.coi.migrate') || 0);
-      if (n < 2) {
-        sessionStorage.setItem('opao.coi.migrate', String(n + 1));
-        setTimeout(function () { location.reload(); }, 300);
-        return;
-      }
-    } else {
-      sessionStorage.removeItem('opao.coi.migrate');
-    }
-    // Changed 已迁移到独立 CDN 页面（testr2china.neoorigin.cn/Games/changed/），隔离由它自己的 SW 负责
+    if (window.crossOriginIsolated) return;
+    if (navigator.serviceWorker.controller) { reloadOnce(); return; }
+    navigator.serviceWorker.register('/games/coi-portal-sw.js', { scope: '/games/' }).then(function () {
+      navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
+      navigator.serviceWorker.ready.then(function () {
+        setTimeout(function () {
+          if (!window.crossOriginIsolated) reloadOnce();
+        }, 600);
+      });
+    }).catch(function () {});
   })();
 </script>
 </head>

@@ -41,6 +41,7 @@
       const url = id === 'changed' ? CHANGED : SENREN;
       if (frame.getAttribute('src') !== url) frame.src = url;
       main.classList.add('gameMode');
+      try { sessionStorage.setItem('opao.activeGame', id); } catch (err) {}
       history.replaceState(null, '', id === 'changed' ? '#changed' : '#senren');
     }
 
@@ -52,10 +53,22 @@
       history.replaceState(null, '', location.pathname);
     }
 
+    function activeGame() {
+      try { return sessionStorage.getItem('opao.activeGame') || 'senren'; } catch (err) { return 'senren'; }
+    }
+
     function route() {
       const h = location.hash.replace(/^#/, '');
-      if (h === 'senren' || h === 'play') showGame('senren');
+      if (h === 'senren') showGame('senren');
       else if (h === 'changed') showGame('changed');
+      else if (h === 'play') {
+        const g = activeGame();
+        if (g === 'changed') {
+          // Changed 已在 iframe 内自行进入 game.html；这里只保持游戏态
+          if (frame.getAttribute('src') !== CHANGED_GAME && frame.getAttribute('src') !== CHANGED) frame.src = CHANGED_GAME;
+          main.classList.add('gameMode');
+        } else showGame('senren');
+      }
       else showHome();
     }
 
@@ -71,7 +84,11 @@
       if (e.origin !== CDN_ORIGIN) return;
       if (!e.data || typeof e.data.type !== 'string') return;
       if (e.data.type === 'opao-play') showGame('senren');
-      if (e.data.type === 'opao-launch') location.href = CHANGED_GAME;
+      if (e.data.type === 'opao-launch') {
+        // Changed 详情页自己跳到 game.html（留在 iframe 内），门户只更新地址为 #play
+        try { sessionStorage.setItem('opao.activeGame', 'changed'); } catch (err) {}
+        history.replaceState(null, '', '#play');
+      }
     });
 
     window.addEventListener('hashchange', route);
