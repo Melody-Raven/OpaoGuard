@@ -4,9 +4,8 @@ description: "笔者最近换蛋期刚过，有了两颗全新的睾丸今天在
 pubDatetime: 2026-12-06 00:10:00
 modDatetime: 2026-12-06 00:10:00
 tags:
-  - 福瑞产品
-  - 批判傻逼
-  - 福瑞圈
+  - 前端性能
+  - 技术评论
 featured: true
 draft: true
 ---
