@@ -8,7 +8,7 @@ tags:
   - 技术评论
   - LLM
   - YSSQ
-featured: false
+featured: true
 draft: false
 ---
 # 评福瑞圈的傻逼技术
