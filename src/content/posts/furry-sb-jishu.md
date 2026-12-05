@@ -4,8 +4,10 @@ description: "笔者最近换蛋期刚过，有了两颗全新的睾丸今天在
 pubDatetime: 2026-12-06 00:10:00
 modDatetime: 2026-12-06 00:10:00
 tags:
-  - 前端性能
+  - 锐评傻逼
   - 技术评论
+  - LLM
+  - YSSQ
 featured: false
 draft: false
 ---
